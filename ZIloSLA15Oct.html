@@ -176,10 +176,6 @@ input[data-dirty="1"]{
             <label for="maladFile">Malad</label>
             <input type="file" id="maladFile" accept=".csv,.xlsx">
         </div>
-        <div class="store-upload">
-            <label for="vashiFile">Vashi</label>
-            <input type="file" id="vashiFile" accept=".csv,.xlsx">
-        </div>
     </div>
 
     <div class="controls">
@@ -212,63 +208,59 @@ input[data-dirty="1"]{
     </div>
 
 <table>
-<tr><th>S. No.</th><th>Key Parameters</th><th>Ghatkopar</th><th>Malad</th><th>Vashi</th></tr>
+<tr><th>S. No.</th><th>Key Parameters</th><th>Ghatkopar</th><th>Malad</th></tr>
 
-<tr class="row-yellow"><td>1</td><td class="left">SLA Target</td><td id="gSLA">--</td><td id="mSLA">--</td><td id="vSLA">--</td></tr>
-<tr class="row-yellow"><td>2</td><td class="left">Delay Target</td><td id="gDelay">--</td><td id="mDelay">--</td><td id="vDelay">--</td></tr>
-<tr class="row-yellow"><td>3</td><td class="left">Projected Order</td><td id="gProjOrder">--</td><td id="mProjOrder">--</td><td id="vProjOrder">--</td></tr>
+<tr class="row-yellow"><td>1</td><td class="left">SLA Target</td><td id="gSLA">--</td><td id="mSLA">--</td></tr>
+<tr class="row-yellow"><td>2</td><td class="left">Delay Target</td><td id="gDelay">--</td><td id="mDelay">--</td></tr>
+<tr class="row-yellow"><td>3</td><td class="left">Projected Order</td><td id="gProjOrder">--</td><td id="mProjOrder">--</td></tr>
 
-<tr><td>4</td><td class="left">Actual Order</td><td id="gOrders">--</td><td id="mOrders">--</td><td id="vOrders">--</td></tr>
-<tr><td>4.1</td><td class="left">Attainment%</td><td id="gAttain">--</td><td id="mAttain">--</td><td id="vAttain">--</td></tr>
+<tr><td>4</td><td class="left">Actual Order</td><td id="gOrders">--</td><td id="mOrders">--</td></tr>
+<tr><td>4.1</td><td class="left">Attainment%</td><td id="gAttain">--</td><td id="mAttain">--</td></tr>
 
-<tr class="row-green"><td>5</td><td class="left">Delivered Order</td><td id="gDelivered">--</td><td id="mDelivered">--</td><td id="vDelivered">--</td></tr>
+<tr class="row-green"><td>5</td><td class="left">Delivered Order</td><td id="gDelivered">--</td><td id="mDelivered">--</td></tr>
 
-<tr class="row-violet"><td>6</td><td class="left">RTO Orders</td><td id="gRTO">--</td><td id="mRTO">--</td><td id="vRTO">--</td></tr>
+<tr class="row-violet"><td>6</td><td class="left">RTO Orders</td><td id="gRTO">--</td><td id="mRTO">--</td></tr>
 
-<tr class="row-brown"><td>7</td><td class="left">SLA + 15 min</td><td id="gSLA15">--</td><td id="mSLA15">--</td><td id="vSLA15">--</td></tr>
-<tr class="row-skin"><td>7.1</td><td class="left">SLA %</td><td id="gSLAPct">--</td><td id="mSLAPct">--</td><td id="vSLAPct">--</td></tr>
-<tr class="row-orange"><td>7.2</td><td class="left">60 Min</td><td id="gB60">--</td><td id="mB60">--</td><td id="vB60">--</td></tr>
-<tr class="row-orange"><td>7.3</td><td class="left">90 Min</td><td id="gB90">--</td><td id="mB90">--</td><td id="vB90">--</td></tr>
-<tr class="row-orange"><td>7.4</td><td class="left">120 Min</td><td id="gB120">--</td><td id="mB120">--</td><td id="vB120">--</td></tr>
-<tr class="row-orange"><td>7.5</td><td class="left">Others</td><td id="gBOthers">--</td><td id="mBOthers">--</td><td id="vBOthers">--</td></tr>
+<tr class="row-brown"><td>7</td><td class="left">SLA + 15 min</td><td id="gSLA15">--</td><td id="mSLA15">--</td></tr>
+<tr class="row-skin"><td>7.1</td><td class="left">SLA %</td><td id="gSLAPct">--</td><td id="mSLAPct">--</td></tr>
+<tr class="row-orange"><td>7.2</td><td class="left">60 Min</td><td id="gB60">--</td><td id="mB60">--</td></tr>
+<tr class="row-orange"><td>7.3</td><td class="left">90 Min</td><td id="gB90">--</td><td id="mB90">--</td></tr>
+<tr class="row-orange"><td>7.4</td><td class="left">120 Min</td><td id="gB120">--</td><td id="mB120">--</td></tr>
+<tr class="row-orange"><td>7.5</td><td class="left">Others</td><td id="gBOthers">--</td><td id="mBOthers">--</td></tr>
 
-<tr class="row-violet"><td>8</td><td class="left">Breach order / %</td><td id="gBreach">--</td><td id="mBreach">--</td><td id="vBreach">--</td></tr>
-<tr class="row-violet"><td>9</td><td class="left">Delay order / %</td><td id="gDelayOrder">--</td><td id="mDelayOrder">--</td><td id="vDelayOrder">--</td></tr>
-<tr class="row-violet"><td>10</td><td class="left">Deep Pain Order</td><td id="gDeepPain">--</td><td id="mDeepPain">--</td><td id="vDeepPain">--</td></tr>
+<tr class="row-violet"><td>8</td><td class="left">Breach order / %</td><td id="gBreach">--</td><td id="mBreach">--</td></tr>
+<tr class="row-violet"><td>9</td><td class="left">Delay order / %</td><td id="gDelayOrder">--</td><td id="mDelayOrder">--</td></tr>
+<tr class="row-violet"><td>10</td><td class="left">Deep Pain Order</td><td id="gDeepPain">--</td><td id="mDeepPain">--</td></tr>
 
-<tr class="row-yellow"><td>11</td><td class="left">Projected Forward Rider</td><td id="gProjRider">--</td><td id="mProjRider">--</td><td id="vProjRider">--</td></tr>
-<tr class="row-yellow"><td>12</td><td class="left">Actual Forward Rider</td><td id="gRiders">--</td><td id="mRiders">--</td><td id="vRiders">--</td></tr>
-<tr class="row-yellow"><td>12.1</td><td class="left">Rider attainment</td><td id="gRiderAttain">--</td><td id="mRiderAttain">--</td><td id="vRiderAttain">--</td></tr>
+<tr class="row-yellow"><td>11</td><td class="left">Projected Forward Rider</td><td id="gProjRider">--</td><td id="mProjRider">--</td></tr>
+<tr class="row-yellow"><td>12</td><td class="left">Actual Forward Rider</td><td id="gRiders">--</td><td id="mRiders">--</td></tr>
+<tr class="row-yellow"><td>12.1</td><td class="left">Rider attainment</td><td id="gRiderAttain">--</td><td id="mRiderAttain">--</td></tr>
 
 <!-- NEW: riders bucketed by orders-to-rider (OTR). Labels are filled from OTR_BANDS in the script. -->
-<tr class="row-yellow"><td>12.2</td><td class="left" id="otrLabelHigh">Rider &gt;= 10 OTR</td><td id="gOtrHigh">--</td><td id="mOtrHigh">--</td><td id="vOtrHigh">--</td></tr>
-<tr class="row-yellow"><td>12.3</td><td class="left" id="otrLabelMid">Rider 5 &lt;= OTR &lt; 10</td><td id="gOtrMid">--</td><td id="mOtrMid">--</td><td id="vOtrMid">--</td></tr>
-<tr class="row-yellow"><td>12.4</td><td class="left" id="otrLabelLow">Rider 3 &lt;= OTR &lt; 5</td><td id="gOtrLow">--</td><td id="mOtrLow">--</td><td id="vOtrLow">--</td></tr>
-<tr class="row-yellow"><td>12.5</td><td class="left" id="otrLabelVeryLow">Rider &lt; 3 OTR</td><td id="gOtrVeryLow">--</td><td id="mOtrVeryLow">--</td><td id="vOtrVeryLow">--</td></tr>
+<tr class="row-yellow"><td>12.2</td><td class="left" id="otrLabelHigh">Rider &gt;= 10 OTR</td><td id="gOtrHigh">--</td><td id="mOtrHigh">--</td></tr>
+<tr class="row-yellow"><td>12.3</td><td class="left" id="otrLabelMid">Rider 5 &lt;= OTR &lt; 10</td><td id="gOtrMid">--</td><td id="mOtrMid">--</td></tr>
+<tr class="row-yellow"><td>12.4</td><td class="left" id="otrLabelLow">Rider 3 &lt;= OTR &lt; 5</td><td id="gOtrLow">--</td><td id="mOtrLow">--</td></tr>
+<tr class="row-yellow"><td>12.5</td><td class="left" id="otrLabelVeryLow">Rider &lt; 3 OTR</td><td id="gOtrVeryLow">--</td><td id="mOtrVeryLow">--</td></tr>
 
 <tr class="row-yellow">
     <td>12.6</td><td class="left">Projected Pickup Rider</td>
     <td><input type="number" id="gProjPickupRider" style="width:60px;text-align:center;"></td>
     <td><input type="number" id="mProjPickupRider" style="width:60px;text-align:center;"></td>
-    <td><input type="number" id="vProjPickupRider" style="width:60px;text-align:center;"></td>
 </tr>
 <tr class="row-yellow">
     <td>12.7</td><td class="left">Pickup Rider</td>
     <td><input type="number" id="gPickupRider" style="width:60px;text-align:center;"></td>
     <td><input type="number" id="mPickupRider" style="width:60px;text-align:center;"></td>
-    <td><input type="number" id="vPickupRider" style="width:60px;text-align:center;"></td>
 </tr>
 <tr class="row-yellow">
     <td>12.8</td><td class="left">Projected Omni Rider</td>
     <td><input type="number" id="gProjOmniRider" style="width:60px;text-align:center;"></td>
     <td><input type="number" id="mProjOmniRider" style="width:60px;text-align:center;"></td>
-    <td><input type="number" id="vProjOmniRider" style="width:60px;text-align:center;"></td>
 </tr>
 <tr class="row-yellow">
     <td>12.9</td><td class="left">Omni Rider</td>
     <td><input type="number" id="gOmniRider" style="width:60px;text-align:center;"></td>
     <td><input type="number" id="mOmniRider" style="width:60px;text-align:center;"></td>
-    <td><input type="number" id="vOmniRider" style="width:60px;text-align:center;"></td>
 </tr>
 
 </table>
@@ -304,10 +296,8 @@ input[data-dirty="1"]{
                 <th rowspan="2">To</th>
                 <th colspan="4">Ghatkopar</th>
                 <th colspan="4">Malad</th>
-                <th colspan="4">Vashi</th>
             </tr>
             <tr>
-                <th>Total</th><th>Delivered</th><th>Breach</th><th>B%</th>
                 <th>Total</th><th>Delivered</th><th>Breach</th><th>B%</th>
                 <th>Total</th><th>Delivered</th><th>Breach</th><th>B%</th>
             </tr>
@@ -333,7 +323,7 @@ input[data-dirty="1"]{
 
     <table id="pickupTable">
         <thead>
-            <tr><th>From</th><th>To</th><th>Malad</th><th>Ghatkopar</th><th>Vashi</th></tr>
+            <tr><th>From</th><th>To</th><th>Malad</th><th>Ghatkopar</th></tr>
         </thead>
         <tbody></tbody>
     </table>
@@ -349,16 +339,14 @@ input[data-dirty="1"]{
 
     <table id="otrRiderTable">
         <thead>
-            <tr><th class="otr-title" colspan="7" id="otrRiderTitle">Zilo &lt;&gt; Zippee Rider OTR (&lt;5) Report</th></tr>
+            <tr><th class="otr-title" colspan="5" id="otrRiderTitle">Zilo &lt;&gt; Zippee Rider OTR (&lt;5) Report</th></tr>
             <tr>
                 <th class="otr-band">Store</th>
                 <th class="otr-band otr-store" colspan="2">Malad</th>
                 <th class="otr-band otr-store" colspan="2">Ghatkopar</th>
-                <th class="otr-band otr-store" colspan="2">Vashi</th>
             </tr>
             <tr>
                 <th class="otr-band">S. No</th>
-                <th class="otr-band">ID</th><th class="otr-band">Name</th>
                 <th class="otr-band">ID</th><th class="otr-band">Name</th>
                 <th class="otr-band">ID</th><th class="otr-band">Name</th>
             </tr>
@@ -380,10 +368,10 @@ input[data-dirty="1"]{
    Each derived field below mirrors one helper column in the
    mastersheet (store sheets, columns AU–BH), and computeStore()
    mirrors the COUNTIFS formulas in the "Report" sheet and the
-   FILTER/VLOOKUP formulas in the "Ght B / Malad B / Vashi B" sheets.
+   FILTER/VLOOKUP formulas in the "Ght B / Malad B" sheets.
    ------------------------------------------------------------------ */
 
-const STORES = ["Ghatkopar","Malad","Vashi"];
+const STORES = ["Ghatkopar","Malad"];
 const HOURS  = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22];   // Report rows R4:R19
 
 /* Rows 12.2–12.5: riders bucketed by orders-to-rider (OTR).
@@ -420,16 +408,6 @@ const SERVICE_RULES = {
         90: ["400051","400055","400057","400074","400085","400088","400094","400098",
              "400099","400029"],
         others: "Others"
-    },
-    Vashi: {
-        order: [120, 60, 90],
-        120: ["400068","401105","401107"],
-        60:  ["400047","400053","400058","400060","400062","400063","400064","400066",
-              "400067","400069","400090","400091","400092","400093","400095","400097",
-              "400101","400102","400103","400104","400614","400701","400703","400705",
-              "400706","400709","400710"],
-        90:  ["400049","400054","400056","400061","400065","400708"],
-        others: "Others"
     }
 };
 
@@ -437,8 +415,7 @@ const SERVICE_RULES = {
    columns and "<" on others. Reproduced exactly so the numbers tie. */
 const LAST_HOUR_INCLUSIVE = {
     Malad:     {total:false, delivered:true, breach:false},
-    Ghatkopar: {total:true,  delivered:true, breach:true},
-    Vashi:     {total:true,  delivered:true, breach:true}
+    Ghatkopar: {total:true,  delivered:true, breach:true}
 };
 
 /* Any date/time cell -> JS Date (Excel serial number or text) */
@@ -713,12 +690,12 @@ const DELAY_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHEGv04UcbZt
 /* Rider2 tab: Store | Omni Rider | Pickup Rider  → feeds rows 12.9 and 12.7 */
 const RIDER2_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQHEGv04UcbZtiL2_vsy5G2zxbG-AljveWcJfPQ2Mod1a9XuiUhARYDR4v83yc2FSawTcmdHR04Z0ES/pub?gid=157776774&single=true&output=csv";
 
-const PREFIX = {Ghatkopar:"g", Malad:"m", Vashi:"v"};
+const PREFIX = {Ghatkopar:"g", Malad:"m"};
 
-/* Hourly Pickup: column order Malad | Ghatkopar | Vashi */
-const PICKUP_STORES = ["Malad","Ghatkopar","Vashi"];
-/* Rider OTR (<5) report: column order Malad | Ghatkopar | Vashi (same as the Excel template) */
-const OTR_REPORT_STORES = ["Malad","Ghatkopar","Vashi"];
+/* Hourly Pickup: column order Malad | Ghatkopar */
+const PICKUP_STORES = ["Malad","Ghatkopar"];
+/* Rider OTR (<5) report: column order Malad | Ghatkopar (same as the Excel template) */
+const OTR_REPORT_STORES = ["Malad","Ghatkopar"];
 const PICKUP_SLOTS = [];
 for (let h = 7; h <= 23; h++){
     PICKUP_SLOTS.push({
@@ -730,15 +707,15 @@ for (let h = 7; h <= 23; h++){
 const PICKED_STATUSES = ["PICKED_UP", "DELIVERED", "REACHED_DELIVERY", "OUT_FOR_DELIVERY"];
 
 const MANUAL_RIDER_IDS = [
-    "gPickupRider","mPickupRider","vPickupRider",
-    "gOmniRider","mOmniRider","vOmniRider"
+    "gPickupRider","mPickupRider",
+    "gOmniRider","mOmniRider"
 ];
 /* "1,279" -> "1279"; blank -> "--" */
 const cleanNum = v => {
     const s = String(v ?? "").replace(/,/g, "").trim();
     return s === "" ? "--" : s;
 };
-let breachOrders = {Ghatkopar:[], Malad:[], Vashi:[]};
+let breachOrders = {Ghatkopar:[], Malad:[]};
 let reportReady = false;
 
 function setStatus(msg){ document.getElementById("statusLine").innerText = msg; }
@@ -897,18 +874,16 @@ async function generateReport(){
         const orderRow = findDateRow(orderData);
         document.getElementById("gProjOrder").innerText = cleanNum(orderRow["GHATKOPAR"]);
         document.getElementById("mProjOrder").innerText = cleanNum(orderRow["MALAD"]);
-        document.getElementById("vProjOrder").innerText = cleanNum(orderRow["VASHI"]);
 
         const riderRow = findDateRow(riderData);
         document.getElementById("gProjRider").innerText = cleanNum(riderRow["Ghatkopar"]);
         document.getElementById("mProjRider").innerText = cleanNum(riderRow["Malad"]);
-        document.getElementById("vProjRider").innerText = cleanNum(riderRow["Vashi"]);
 
         const slaRow = findDateRow(slaData);
-        ["gSLA","mSLA","vSLA"].forEach(id => document.getElementById(id).innerText = slaRow["Target"] || "--");
+        ["gSLA","mSLA"].forEach(id => document.getElementById(id).innerText = slaRow["Target"] || "--");
 
         const delayRow = findDateRow(delayData);
-        ["gDelay","mDelay","vDelay"].forEach(id => document.getElementById(id).innerText = delayRow["Target"] || "--");
+        ["gDelay","mDelay"].forEach(id => document.getElementById(id).innerText = delayRow["Target"] || "--");
     } catch (e) {
         console.error("Target sheet fetch failed:", e);
         setStatus("Could not fetch target sheet (check your internet connection) — continuing with uploaded files only.");
@@ -917,10 +892,8 @@ async function generateReport(){
     // Constant projected values
     document.getElementById("gProjPickupRider").value = 3;
     document.getElementById("mProjPickupRider").value = 5;
-    document.getElementById("vProjPickupRider").value = 0;
     document.getElementById("gProjOmniRider").value = 2;
     document.getElementById("mProjOmniRider").value = 6;
-    document.getElementById("vProjOmniRider").value = 1;
 
     // 1b. 12.7 PICKUP RIDER & 12.9 OMNI RIDER (Rider2 sheet) — user edits win
     const rider2Data = await rider2Promise;
@@ -940,11 +913,10 @@ async function generateReport(){
     // 2. STORE FILES
     const storeFiles = {
         Ghatkopar: document.getElementById("ghatkoparFile").files[0],
-        Malad: document.getElementById("maladFile").files[0],
-        Vashi: document.getElementById("vashiFile").files[0]
+        Malad: document.getElementById("maladFile").files[0]
     };
 
-    if (!storeFiles.Ghatkopar && !storeFiles.Malad && !storeFiles.Vashi) {
+    if (!storeFiles.Ghatkopar && !storeFiles.Malad) {
         setStatus("Upload at least one store file before generating.");
         genBtn.disabled = false;
         return;
@@ -953,14 +925,13 @@ async function generateReport(){
     const results = {};
     const pickupCounts = {
         Ghatkopar: PICKUP_SLOTS.map(() => 0),
-        Malad:     PICKUP_SLOTS.map(() => 0),
-        Vashi:     PICKUP_SLOTS.map(() => 0)
+        Malad:     PICKUP_SLOTS.map(() => 0)
     };
     const pickupMissing = [];
     const emptyStores = [];
     const reportDate = getReportDate();
 
-    breachOrders = {Ghatkopar:[], Malad:[], Vashi:[]};
+    breachOrders = {Ghatkopar:[], Malad:[]};
 
     for (const store of STORES){
         const file = storeFiles[store];
@@ -1090,7 +1061,7 @@ function fillHourlyTable(results){
 
     // Today: show hours up to now. Past date: show the full day.
     const lastHour = isReportDateToday() ? Math.min(new Date().getHours(), 22) : 22;
-    const order = ["Ghatkopar","Malad","Vashi"];
+    const order = ["Ghatkopar","Malad"];
 
     function cells(store, h){
         const r = results[store];
@@ -1187,10 +1158,10 @@ async function renderCard(elementId){
     if (elementId !== "reportCard") return captureCard(card);
 
     const inputs = document.querySelectorAll(
-        "#gProjPickupRider,#mProjPickupRider,#vProjPickupRider," +
-        "#gPickupRider,#mPickupRider,#vPickupRider," +
-        "#gProjOmniRider,#mProjOmniRider,#vProjOmniRider," +
-        "#gOmniRider,#mOmniRider,#vOmniRider"
+        "#gProjPickupRider,#mProjPickupRider," +
+        "#gPickupRider,#mPickupRider," +
+        "#gProjOmniRider,#mProjOmniRider," +
+        "#gOmniRider,#mOmniRider"
     );
     inputs.forEach(input => {
         const span = document.createElement("span");
@@ -1327,4 +1298,4 @@ updateDateTime();
 </script>
 
 </body>
-</html> 
+</html>
