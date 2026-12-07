@@ -122,7 +122,7 @@ body::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.14);
 .drop h2{color:var(--color-fg)}
 body.dragging .drop{outline:none;background:rgba(78,166,216,.18);border-style:solid;border-color:#4ea6d8}
 body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
-#app{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:clamp(16px,3vw,32px);box-shadow:0 12px 40px rgba(0,20,60,.25)}
+#app,#vp{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:18px;padding:clamp(16px,3vw,32px);box-shadow:0 12px 40px rgba(0,20,60,.25)}
 .load-error{background:#fde8e8;border-left:5px solid #d64545;color:#1b2a36;border-radius:10px}
 .load-error .found{color:#4a5563}
 .btn-up,.po-btn{background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;border:none;font-weight:600;box-shadow:0 2px 8px rgba(0,40,100,.25)}
@@ -141,6 +141,21 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 .po-table .po-num{text-align:center}
 @media print{body{background:#fff}body::before{display:none}#app,.drop{backdrop-filter:none;box-shadow:none;background:#fff}}
 [hidden]{display:none!important}
+.view-switch{display:flex;gap:6px;margin:0 0 16px;background:var(--glass);border:1px solid var(--glass-line);border-radius:14px;padding:6px;width:max-content;max-width:100%;box-shadow:0 6px 20px rgba(0,20,60,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.vs-btn{font:inherit;font-weight:600;border:none;background:none;padding:9px 18px;border-radius:10px;cursor:pointer;color:var(--color-fg)}
+.vs-btn[aria-selected="true"]{background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;box-shadow:0 2px 8px rgba(0,40,100,.25)}
+.vs-btn:focus-visible{outline:3px solid #4ea6d8;outline-offset:2px}
+.vp-sub{font-size:var(--cds-font-size-body);color:var(--color-fg-muted);font-weight:400}
+.vp-settings{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end;margin:0 0 16px}
+.vp-set{flex:0 1 210px}
+.vp-set .po-input{flex:none;width:100%;background:var(--color-panel)}
+.vp-src{display:flex;flex-direction:column;gap:4px;font-size:var(--cds-font-size-caption);padding-bottom:8px}
+.vp-click tbody tr{cursor:pointer}
+.vp-click tbody tr:hover td{filter:brightness(.94)}
+@media print{.view-switch,.vp-settings input{display:none}}
+.col-warn{background:#FFF4D6;border-left:5px solid #E0A100;color:#3A2E05;border-radius:10px;padding:12px 16px;margin:0 0 16px;box-shadow:0 2px 8px rgba(0,30,80,.12)}
+.col-warn .msg{font-weight:700;margin:0 0 4px}.col-warn .found{margin:0;font-size:var(--cds-font-size-caption)}
+@media (prefers-color-scheme:dark){.col-warn{background:#3A2E05;color:#FFE9A8;border-left-color:#F0B93A}}
 .logic-pop{position:fixed;z-index:60;max-width:min(380px,calc(100vw - 16px));background:#fff;color:#14253A;border:1px solid #c9d8ec;border-left:5px solid #003f8c;border-radius:10px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,30,80,.28);pointer-events:none;font-size:13px;line-height:1.45}
 .logic-h{font-weight:700;color:#003f8c;margin-bottom:4px}
 .logic-p{margin:0 0 6px}
@@ -155,18 +170,20 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 .logic-col{display:inline-block;background:#E3EEFA;color:#003f8c;border:1px solid #b9d0ee;border-radius:4px;padding:0 5px;font-weight:600;font-family:var(--font-anthropic-sans);font-size:12px;white-space:nowrap}
 @media (prefers-color-scheme:dark){.logic-lab{color:#9FB0C4}.logic-f{background:#12203A;border-color:#34466A}.logic-col{background:#1D3150;color:#9ED2F2;border-color:#34466A}}
 </style></head><body><div class="wrap">
-<div class="bar"><h1 class="brand">PO Analyser<small>Upload an SAP open-PO export to get 100 views of spend, suppliers and pending deliveries.</small></h1>
-<div class="actions"><label class="btn-up">Upload Excel or CSV<input class="file-input" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label><button class="link-btn use-sample" type="button">Use the 25 Nov 2026 file</button></div>
+<div class="bar"><h1 class="brand">PO Analyser<small>Upload the SAP open-PO export and the GRN dump to get 75 PO views and a Vendor Performance (SIFOT) scorecard.</small></h1>
+<div class="actions"><label class="btn-up">1. Upload PO<input class="file-input" data-kind="po" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label><label class="btn-up">2. Upload GRN<input class="file-input" data-kind="grn" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label><button class="link-btn use-sample" type="button">Use the 25 Nov 2026 file</button></div>
 <p id="file-status" role="status">No file loaded yet.</p></div>
 <div class="load-error" id="load-error" hidden role="alert"><p class="msg"></p><p class="found"></p></div>
-<section class="drop" id="drop"><h2>Drop your open-PO export anywhere on this page</h2>
-<p>Works with .xlsx and .csv exports in the same layout as ME2N “Total PO Open”. The file stays in your browser; nothing is uploaded to a server.</p>
-<label class="btn-up">Choose a file<input class="file-input" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label>
-<details><summary>Columns the file needs</summary><p>Purchasing Document, Document Date, Supplier/Supplying Plant, Item, Material, Short Text, Order Quantity, Order Unit, Net Price, Net Order Value, Still to be delivered (qty), Purchasing Group and Price unit. Tax Code, Release indicator and Plant are used when present. Dates may be Excel dates, 2026-11-25 or 25.11.2026; SAP trailing minus signs (29,000-) are read as negatives.</p></details></section>
+<div class="col-warn" id="col-warn" hidden role="status"><p class="msg"></p><p class="found"></p></div>
+<nav class="view-switch" id="view-switch" hidden aria-label="Views"><button type="button" class="vs-btn" data-view="app" aria-selected="true">PO Analysis</button><button type="button" class="vs-btn" data-view="vp" aria-selected="false">Vendor Performance</button></nav>
+<section class="drop" id="drop"><h2>Drop your open-PO export and GRN dump anywhere on this page</h2>
+<p>Works with .xlsx and .csv exports: the ME2N “Total PO Open” PO export, plus the GRN dump for Vendor Performance. Use “1. Upload PO” for the PO export and “2. Upload GRN” for the GRN dump, in either order. You can also drop files here, including the Vendor Master workbook with its PO Dump, GRN Dump and Lead Time Master sheets. Files stay in your browser; nothing is uploaded to a server.</p>
+<div class="po-actions"><label class="btn-up">1. Upload PO<input class="file-input" data-kind="po" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label><label class="btn-up">2. Upload GRN<input class="file-input" data-kind="grn" type="file" accept=".xlsx,.xls,.xlsm,.csv"></label></div>
+<details><summary>Columns the file needs</summary><p>Required: Purchasing Document, Document Date, Order Quantity and Net Order Value. Used when present: Supplier/Supplying Plant, Item, Material, Short Text, Order Unit, Still to be delivered (qty), Purchasing Group, Release indicator and Plant. A view that needs a column the file does not have is hidden. Dates may be Excel dates, 2026-11-25 or 25.11.2026; SAP trailing minus signs (29,000-) are read as negatives.</p></details></section>
 <main id="app" hidden><div class="po">
 <header class="po-head" id="top">
-<p class="po-lede">Of <b data-draw="s_ordered">—</b> ordered, <b data-draw="s_open">—</b> (<b data-draw="s_pct">—</b>) is still to be delivered across <b data-draw="s_lines">—</b> lines; <b data-draw="s_top">—</b> holds the most pending value.</p>
-<p class="po-note"><span id="period"></span> Open value is still-to-deliver quantity × net price ÷ price unit.</p></header>
+<p class="po-lede" id="lede">Of <b data-draw="s_ordered">—</b> ordered, <b data-draw="s_open">—</b> (<b data-draw="s_pct">—</b>) is still to be delivered across <b data-draw="s_lines">—</b> lines; <b data-draw="s_top">—</b> holds the most pending value.<span id="lede-short" hidden> Short orders: <b data-draw="s_short">—</b> not supplied on <b data-draw="s_shortl">—</b> lines.</span></p>
+<p class="po-note"><span id="period"></span> <span id="open-rule">Open value is still-to-deliver quantity × unit price, where unit price = net order value ÷ order quantity.</span></p></header>
 <div class="po-kpis" id="kpis">
 <div class="po-kpi" id="kpi1"><div class="po-kl"><span class="po-n">1</span>Ordered value</div><div class="po-kv" data-draw="k_ordered">—</div></div>
 <div class="po-kpi" id="kpi2"><div class="po-kl"><span class="po-n">2</span>Open value</div><div class="po-kv" data-draw="k_open">—</div></div>
@@ -178,16 +195,16 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 <div class="po-kpi" id="kpi8"><div class="po-kl"><span class="po-n">8</span>Open lines</div><div class="po-kv" data-draw="k_openl">—</div></div>
 <div class="po-kpi" id="kpi9"><div class="po-kl"><span class="po-n">9</span>Lines fully received</div><div class="po-kv" data-draw="k_recd">—</div></div>
 <div class="po-kpi" id="kpi10"><div class="po-kl"><span class="po-n">10</span>Return value</div><div class="po-kv" data-draw="k_ret">—</div></div>
+<div class="po-kpi" id="kpi101"><div class="po-kl"><span class="po-n">101</span>Short-order lines</div><div class="po-kv" data-draw="k_shortl">—</div></div>
+<div class="po-kpi" id="kpi102"><div class="po-kl"><span class="po-n">102</span>Short value (not supplied)</div><div class="po-kv" data-draw="k_short">—</div></div>
 </div><div class="po-filters" id="filters">
-<label class="po-f"><span class="po-fl"><span class="po-n">11</span>Document type</span><select class="dash-select" data-draw="f_dtype" aria-label="Document type"></select></label>
-<label class="po-f"><span class="po-fl"><span class="po-n">12</span>Purchasing group</span><select class="dash-select" data-draw="f_grp" aria-label="Purchasing group"></select></label>
 <label class="po-f"><span class="po-fl"><span class="po-n">13</span>Supplier</span><select class="dash-select" data-draw="f_sup" aria-label="Supplier"></select></label>
 <label class="po-f"><span class="po-fl"><span class="po-n">14</span>Category</span><select class="dash-select" data-draw="f_cat" aria-label="Category"></select></label>
 <label class="po-f"><span class="po-fl"><span class="po-n">15</span>Delivery status</span><select class="dash-select" data-draw="f_status" aria-label="Delivery status"></select></label>
 <label class="po-f"><span class="po-fl"><span class="po-n">16</span>Order unit</span><select class="dash-select" data-draw="f_unit" aria-label="Order unit"></select></label>
 <label class="po-f"><span class="po-fl"><span class="po-n">17</span>Week</span><select class="dash-select" data-draw="f_wk" aria-label="Week"></select></label>
 <div class="po-actions"><button id="po-reset" class="po-btn" type="button">Reset filters</button><button id="po-export" class="po-btn" type="button">Download filtered lines</button></div></div><p class="po-active" data-draw="f_active">—</p>
-<nav class="po-tabs" role="tablist" id="tabs"><button class="po-tab" role="tab" type="button" data-tab="time" aria-selected="true">Time trends</button><button class="po-tab" role="tab" type="button" data-tab="types" aria-selected="false">Document types &amp; groups</button><button class="po-tab" role="tab" type="button" data-tab="suppliers" aria-selected="false">Suppliers</button><button class="po-tab" role="tab" type="button" data-tab="materials" aria-selected="false">Materials</button><button class="po-tab" role="tab" type="button" data-tab="value" aria-selected="false">Value &amp; price</button><button class="po-tab" role="tab" type="button" data-tab="delivery" aria-selected="false">Delivery &amp; open orders</button><button class="po-tab" role="tab" type="button" data-tab="returns" aria-selected="false">Returns &amp; detail</button></nav>
+<nav class="po-tabs" role="tablist" id="tabs"><button class="po-tab" role="tab" type="button" data-tab="time" aria-selected="true">Time trends</button><button class="po-tab" role="tab" type="button" data-tab="types" aria-selected="false">Document types &amp; groups</button><button class="po-tab" role="tab" type="button" data-tab="suppliers" aria-selected="false">Suppliers</button><button class="po-tab" role="tab" type="button" data-tab="materials" aria-selected="false">Materials</button><button class="po-tab" role="tab" type="button" data-tab="value" aria-selected="false">Value &amp; price</button><button class="po-tab" role="tab" type="button" data-tab="delivery" aria-selected="false">Delivery &amp; open orders</button><button class="po-tab" role="tab" type="button" data-tab="returns" aria-selected="false">Returns</button></nav>
 <section class="po-sec" id="time"><h2 class="po-h2">Time trends</h2><div class="po-grid">
 <div class="po-card" id="c19"><h3><span class="po-n">19</span>Daily ordered value</h3><p class="po-sub">Net order value raised each document date.</p><div class="po-chart" data-draw="c19" data-source="po"></div></div>
 <div class="po-card" id="c20"><h3><span class="po-n">20</span>Daily PO lines raised</h3><p class="po-sub">Number of PO lines created per day.</p><div class="po-chart" data-draw="c20" data-source="po"></div></div>
@@ -197,43 +214,29 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 <div class="po-card" id="c24"><h3><span class="po-n">24</span>Value by day of week</h3><p class="po-sub">Which weekdays POs are raised on, by value.</p><div class="po-chart" data-draw="c24" data-source="po"></div></div>
 <div class="po-card" id="c25"><h3><span class="po-n">25</span>Lines by day of week</h3><p class="po-sub">Which weekdays POs are raised on, by line count.</p><div class="po-chart" data-draw="c25" data-source="po"></div></div>
 <div class="po-card po-wide" id="c26"><h3><span class="po-n">26</span>Weekly value by document type</h3><p class="po-sub">How the mix of vendor POs, transfers and commodity POs moves week to week.</p><div class="po-chart" data-draw="c26" data-source="po"></div></div>
-<div class="po-card" id="c27"><h3><span class="po-n">27</span>Weekly value by purchasing group</h3><p class="po-sub">SCM, PMP, RMP and EMC spend each week.</p><div class="po-chart" data-draw="c27" data-source="po"></div></div>
-<div class="po-card" id="c28"><h3><span class="po-n">28</span>Active suppliers per week</h3><p class="po-sub">Distinct suppliers or supplying plants ordered from each week.</p><div class="po-chart" data-draw="c28" data-source="po"></div></div>
-<div class="po-card" id="c29"><h3><span class="po-n">29</span>POs raised per week</h3><p class="po-sub">Distinct purchasing documents each week.</p><div class="po-chart" data-draw="c29" data-source="po"></div></div>
 <div class="po-card" id="c30"><h3><span class="po-n">30</span>Average line value per week</h3><p class="po-sub">Mean net value of a purchase line (returns excluded).</p><div class="po-chart" data-draw="c30" data-source="po"></div></div>
-<div class="po-card po-wide" id="c31"><h3><span class="po-n">31</span>Heatmap: week × weekday</h3><p class="po-sub">Value by week and day of the week.</p><div class="po-chart" data-draw="c31" data-source="po"></div></div>
 <div class="po-card po-wide" id="c32"><h3><span class="po-n">32</span>Weekly value by material category</h3><p class="po-sub">Category mix over time.</p><div class="po-chart" data-draw="c32" data-source="po"></div></div>
 </div></section>
 <section class="po-sec" id="types" hidden><h2 class="po-h2">Document types &amp; groups</h2><div class="po-grid">
-<div class="po-card" id="c33"><h3><span class="po-n">33</span>Value share by document type ↗</h3><p class="po-sub">Purchases only; click a slice to filter.</p><div class="po-chart" data-draw="c33" data-source="po"></div></div>
-<div class="po-card" id="c34"><h3><span class="po-n">34</span>PO lines by document type ↗</h3><div class="po-chart" data-draw="c34" data-source="po"></div></div>
-<div class="po-card" id="c35"><h3><span class="po-n">35</span>Open value by document type ↗</h3><p class="po-sub">Still-to-deliver quantity × price.</p><div class="po-chart" data-draw="c35" data-source="po"></div></div>
-<div class="po-card" id="c36"><h3><span class="po-n">36</span>Average lines per PO by type</h3><p class="po-sub">Transfers carry far more lines per document.</p><div class="po-chart" data-draw="c36" data-source="po"></div></div>
-<div class="po-card" id="c37"><h3><span class="po-n">37</span>Average PO value by type</h3><p class="po-sub">Net value per purchasing document.</p><div class="po-chart" data-draw="c37" data-source="po"></div></div>
-<div class="po-card" id="c38"><h3><span class="po-n">38</span>Value share by purchasing group ↗</h3><p class="po-sub">Purchases only.</p><div class="po-chart" data-draw="c38" data-source="po"></div></div>
-<div class="po-card" id="c39"><h3><span class="po-n">39</span>Open value by purchasing group ↗</h3><div class="po-chart" data-draw="c39" data-source="po"></div></div>
+<div class="po-card" id="c33"><h3><span class="po-n">33</span>Value share by document type</h3><p class="po-sub">Purchases only.</p><div class="po-chart" data-draw="c33" data-source="po"></div></div>
+<div class="po-card" id="c34"><h3><span class="po-n">34</span>PO lines by document type</h3><div class="po-chart" data-draw="c34" data-source="po"></div></div>
+<div class="po-card" id="c35"><h3><span class="po-n">35</span>Open value by document type</h3><p class="po-sub">Still-to-deliver quantity × price.</p><div class="po-chart" data-draw="c35" data-source="po"></div></div>
 <div class="po-card" id="c40"><h3><span class="po-n">40</span>Suppliers per purchasing group</h3><p class="po-sub">Distinct suppliers each group buys from.</p><div class="po-chart" data-draw="c40" data-source="po"></div></div>
-<div class="po-card" id="c41"><h3><span class="po-n">41</span>Materials per purchasing group</h3><p class="po-sub">Distinct materials each group buys.</p><div class="po-chart" data-draw="c41" data-source="po"></div></div>
 <div class="po-card po-wide" id="c42"><h3><span class="po-n">42</span>Heatmap: group × document type</h3><p class="po-sub">Value at each combination.</p><div class="po-chart" data-draw="c42" data-source="po"></div></div>
-<div class="po-card" id="c43"><h3><span class="po-n">43</span>Delivery status mix by group</h3><p class="po-sub">Share of lines by status.</p><div class="po-chart" data-draw="c43" data-source="po"></div></div>
 </div></section>
 <section class="po-sec" id="suppliers" hidden><h2 class="po-h2">Suppliers</h2><div class="po-grid">
 <div class="po-card" id="c44"><h3><span class="po-n">44</span>Top 15 suppliers by ordered value ↗</h3><p class="po-sub">Click a bar to filter the whole page to that supplier.</p><div class="po-chart" data-draw="c44" data-source="po"></div></div>
 <div class="po-card" id="c45"><h3><span class="po-n">45</span>Top 15 suppliers by open value ↗</h3><p class="po-sub">Who holds the most pending value.</p><div class="po-chart" data-draw="c45" data-source="po"></div></div>
-<div class="po-card" id="c46"><h3><span class="po-n">46</span>Top 15 suppliers by PO lines ↗</h3><div class="po-chart" data-draw="c46" data-source="po"></div></div>
 <div class="po-card po-wide" id="c47"><h3><span class="po-n">47</span>Supplier Pareto</h3><p class="po-sub">Suppliers ranked by value with the cumulative share; dashed line marks 80%.</p><div class="po-chart" data-draw="c47" data-source="po"></div></div>
 <div class="po-card" id="c48"><h3><span class="po-n">48</span>Group / internal vs external supply</h3><p class="po-sub">Value from Haldiram group plants and entities vs outside vendors.</p><div class="po-chart" data-draw="c48" data-source="po"></div></div>
 <div class="po-card" id="c49"><h3><span class="po-n">49</span>Share of value still open (≥10 lines) ↗</h3><p class="po-sub">Open value ÷ ordered value for suppliers with at least 10 lines.</p><div class="po-chart" data-draw="c49" data-source="po"></div></div>
 <div class="po-card" id="c50"><h3><span class="po-n">50</span>Share of lines still open (≥10 lines) ↗</h3><p class="po-sub">Open lines ÷ all lines per supplier.</p><div class="po-chart" data-draw="c50" data-source="po"></div></div>
-<div class="po-card" id="c51"><h3><span class="po-n">51</span>Supplier: ordered vs open value</h3><p class="po-sub">Each dot is a supplier name; higher means more pending.</p><div class="po-chart" data-draw="c51" data-source="po"></div></div>
-<div class="po-card" id="c52"><h3><span class="po-n">52</span>Supplier: lines vs value</h3><p class="po-sub">Many small lines vs few large ones.</p><div class="po-chart" data-draw="c52" data-source="po"></div></div>
 <div class="po-card" id="c53"><h3><span class="po-n">53</span>Suppliers by number of materials</h3><p class="po-sub">Breadth of each supplier’s range.</p><div class="po-chart" data-draw="c53" data-source="po"></div></div>
 <div class="po-card" id="c54"><h3><span class="po-n">54</span>Return value by supplier</h3><p class="po-sub">Value of return POs (81-series).</p><div class="po-chart" data-draw="c54" data-source="po"></div></div>
 <div class="po-card" id="c55"><h3><span class="po-n">55</span>Suppliers by spend band</h3><p class="po-sub">How many suppliers fall in each total-value band.</p><div class="po-chart" data-draw="c55" data-source="po"></div></div>
 <div class="po-card" id="c56"><h3><span class="po-n">56</span>Open value older than 15 days</h3><p class="po-sub">Pending value on POs raised more than 15 days ago.</p><div class="po-chart" data-draw="c56" data-source="po"></div></div>
-<div class="po-card po-wide" id="c57"><h3><span class="po-n">57</span>Supplier treemap</h3><p class="po-sub">Area = purchase value, colour = internal or external.</p><div class="po-chart" data-draw="c57" data-source="po"></div></div>
 <div class="po-card po-wide" id="c58"><h3><span class="po-n">58</span>Top 10 suppliers × week</h3><p class="po-sub">Weekly value for the ten largest suppliers.</p><div class="po-chart" data-draw="c58" data-source="po"></div></div>
-<div class="po-card po-wide" id="c59"><h3><span class="po-n">59</span>Supplier summary table</h3><p class="po-sub">One row per vendor code; values in ₹ lakh. Same supplier under two codes shows twice.</p><div class="po-tw"><table class="po-table" data-source="sup_sum" data-row-key="supplier"><thead><tr><th data-field="supplier">Supplier</th><th data-field="type">Type</th><th data-field="lines" class="po-num">Lines</th><th data-field="pos" class="po-num">POs</th><th data-field="materials" class="po-num">Materials</th><th data-field="ordered_l" class="po-num">Ordered (₹ L)</th><th data-field="open_l" class="po-num">Open (₹ L)</th><th data-field="open_pct" class="po-num">Open %</th><th data-field="open_lines" class="po-num">Open lines</th></tr></thead><tbody data-draw="t59"></tbody></table></div></div>
+<div class="po-card po-wide" id="c59"><h3><span class="po-n">59</span>Supplier summary table</h3><p class="po-sub">One row per vendor code; values in ₹ lakh. Same supplier under two codes shows twice.</p><div class="po-tw"><table class="po-table" data-source="sup_sum" data-row-key="supplier"><thead><tr><th data-field="supplier">Supplier</th><th data-field="type">Type</th><th data-field="lines" class="po-num">Lines</th><th data-field="pos" class="po-num">POs</th><th data-field="materials" class="po-num" data-need="MAT">Materials</th><th data-field="ordered_l" class="po-num">Ordered (₹ L)</th><th data-field="open_l" class="po-num" data-need="STD">Open (₹ L)</th><th data-field="open_pct" class="po-num" data-need="STD">Open %</th><th data-field="open_lines" class="po-num" data-need="STD">Open lines</th></tr></thead><tbody data-draw="t59"></tbody></table></div></div>
 </div></section>
 <section class="po-sec" id="materials" hidden><h2 class="po-h2">Materials</h2><div class="po-grid">
 <div class="po-card" id="c60"><h3><span class="po-n">60</span>Top 15 materials by value</h3><div class="po-chart" data-draw="c60" data-source="po"></div></div>
@@ -250,19 +253,12 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 <div class="po-card po-wide" id="c71"><h3><span class="po-n">71</span>Material treemap (top 40)</h3><p class="po-sub">Area = value, colour = category.</p><div class="po-chart" data-draw="c71" data-source="po"></div></div>
 <div class="po-card" id="c72"><h3><span class="po-n">72</span>Top materials by quantity — KG</h3><div class="po-chart" data-draw="c72" data-source="po"></div></div>
 <div class="po-card" id="c73"><h3><span class="po-n">73</span>Top materials by quantity — pieces (NOS)</h3><div class="po-chart" data-draw="c73" data-source="po"></div></div>
-<div class="po-card po-wide" id="c74"><h3><span class="po-n">74</span>Material summary table (top 60 by value)</h3><p class="po-sub">Values in ₹ lakh; prices are net price per price unit.</p><div class="po-tw"><table class="po-table" data-source="mat_sum" data-row-key="material"><thead><tr><th data-field="material">Material</th><th data-field="text">Description</th><th data-field="category">Category</th><th data-field="lines" class="po-num">Lines</th><th data-field="suppliers" class="po-num">Sources</th><th data-field="ordered_l" class="po-num">Ordered (₹ L)</th><th data-field="open_l" class="po-num">Open (₹ L)</th><th data-field="min_price" class="po-num">Min price</th><th data-field="max_price" class="po-num">Max price</th></tr></thead><tbody data-draw="t74"></tbody></table></div></div>
+<div class="po-card po-wide" id="c74"><h3><span class="po-n">74</span>Material summary table (top 60 by value)</h3><p class="po-sub">Values in ₹ lakh; unit price = net order value ÷ order quantity.</p><div class="po-tw"><table class="po-table" data-source="mat_sum" data-row-key="material"><thead><tr><th data-field="material">Material</th><th data-field="text" data-need="TEXT">Description</th><th data-field="category">Category</th><th data-field="lines" class="po-num">Lines</th><th data-field="suppliers" class="po-num" data-need="SUP">Sources</th><th data-field="ordered_l" class="po-num">Ordered (₹ L)</th><th data-field="open_l" class="po-num" data-need="STD">Open (₹ L)</th><th data-field="min_price" class="po-num">Min unit price</th><th data-field="max_price" class="po-num">Max unit price</th></tr></thead><tbody data-draw="t74"></tbody></table></div></div>
 </div></section>
 <section class="po-sec" id="value" hidden><h2 class="po-h2">Value &amp; price</h2><div class="po-grid">
 <div class="po-card" id="c75"><h3><span class="po-n">75</span>Value by order unit ↗</h3><div class="po-chart" data-draw="c75" data-source="po"></div></div>
 <div class="po-card" id="c76"><h3><span class="po-n">76</span>Lines by order unit ↗</h3><div class="po-chart" data-draw="c76" data-source="po"></div></div>
-<div class="po-card" id="c77"><h3><span class="po-n">77</span>Value by tax code</h3><p class="po-sub">“(blank)” means no tax code on the line.</p><div class="po-chart" data-draw="c77" data-source="po"></div></div>
-<div class="po-card" id="c78"><h3><span class="po-n">78</span>Lines with no tax code, by document type</h3><div class="po-chart" data-draw="c78" data-source="po"></div></div>
-<div class="po-card" id="c79"><h3><span class="po-n">79</span>Lines by price unit</h3><p class="po-sub">Net Price is per this many units, not always per 1.</p><div class="po-chart" data-draw="c79" data-source="po"></div></div>
-<div class="po-card" id="c80"><h3><span class="po-n">80</span>Net price distribution</h3><p class="po-sub">Lines by price band.</p><div class="po-chart" data-draw="c80" data-source="po"></div></div>
-<div class="po-card po-wide" id="c81"><h3><span class="po-n">81</span>Line value distribution (log scale)</h3><p class="po-sub">Purchases binned by net order value.</p><div class="po-chart" data-draw="c81" data-source="po"></div></div>
-<div class="po-card" id="c82"><h3><span class="po-n">82</span>Lines by value band</h3><div class="po-chart" data-draw="c82" data-source="po"></div></div>
-<div class="po-card" id="c83"><h3><span class="po-n">83</span>Value by line value band</h3><p class="po-sub">A handful of large lines carry much of the spend.</p><div class="po-chart" data-draw="c83" data-source="po"></div></div>
-<div class="po-card" id="c84"><h3><span class="po-n">84</span>POs by total value band</h3><div class="po-chart" data-draw="c84" data-source="po"></div></div>
+<div class="po-card" id="c80"><h3><span class="po-n">80</span>Unit price distribution</h3><p class="po-sub">Lines by price per order unit (net order value ÷ quantity).</p><div class="po-chart" data-draw="c80" data-source="po"></div></div>
 <div class="po-card" id="c85"><h3><span class="po-n">85</span>Lines per PO</h3><p class="po-sub">How many items each purchasing document holds.</p><div class="po-chart" data-draw="c85" data-source="po"></div></div>
 <div class="po-card" id="c86"><h3><span class="po-n">86</span>Quantity vs unit price</h3><p class="po-sub">Each dot is a purchase line (log–log).</p><div class="po-chart" data-draw="c86" data-source="po"></div></div>
 </div></section>
@@ -272,19 +268,867 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
 <div class="po-card" id="c89"><h3><span class="po-n">89</span>Received vs open value by category</h3><p class="po-sub">Share of value.</p><div class="po-chart" data-draw="c89" data-source="po"></div></div>
 <div class="po-card" id="c90"><h3><span class="po-n">90</span>Open value by age</h3><p class="po-sub">Days since the PO date, as of the latest date in the file.</p><div class="po-chart" data-draw="c90" data-source="po"></div></div>
 <div class="po-card" id="c91"><h3><span class="po-n">91</span>Open lines by age</h3><div class="po-chart" data-draw="c91" data-source="po"></div></div>
-<div class="po-card" id="c92"><h3><span class="po-n">92</span>How far partly received lines have got</h3><p class="po-sub">Received qty ÷ ordered qty for partly received lines.</p><div class="po-chart" data-draw="c92" data-source="po"></div></div>
-<div class="po-card po-wide" id="c93"><h3><span class="po-n">93</span>Top 20 open lines to chase</h3><p class="po-sub">Largest pending value first. Age = days since PO date.</p><div class="po-tw"><table class="po-table" data-source="po" data-row-key="Purchasing Document,Item"><thead><tr><th data-field="Purchasing Document">PO</th><th data-field="Item">Item</th><th data-field="Document Date">PO date</th><th>Supplier</th><th data-field="Short Text">Description</th><th data-field="Still to be delivered (qty)" class="po-num">Still to deliver</th><th data-field="Order Unit">Unit</th><th class="po-num">Open value</th><th class="po-num">Age (days)</th></tr></thead><tbody data-draw="t93"></tbody></table></div></div>
+<div class="po-card" id="c92"><h3><span class="po-n">92</span>How far short / partly received lines got</h3><p class="po-sub">Received qty ÷ ordered qty.</p><div class="po-chart" data-draw="c92" data-source="po"></div></div>
+<div class="po-card po-wide" id="c93"><h3><span class="po-n">93</span>Top 20 open lines to chase</h3><p class="po-sub">Largest pending value first. Age = days since PO date.</p><div class="po-tw"><table class="po-table" data-source="po" data-row-key="Purchasing Document,Item"><thead><tr><th data-field="Purchasing Document">PO</th><th data-field="Item" data-need="ITEM">Item</th><th data-field="Document Date">PO date</th><th data-need="SUP">Supplier</th><th data-field="Short Text" data-need="TEXT">Description</th><th data-field="Still to be delivered (qty)" class="po-num">Still to deliver</th><th data-field="Order Unit" data-need="UNIT">Unit</th><th class="po-num">Open value</th><th class="po-num">Age (days)</th></tr></thead><tbody data-draw="t93"></tbody></table></div></div>
 <div class="po-card" id="c94"><h3><span class="po-n">94</span>Open value by week the PO was raised</h3><div class="po-chart" data-draw="c94" data-source="po"></div></div>
 <div class="po-card po-wide" id="c95"><h3><span class="po-n">95</span>Ageing heatmap: top 10 suppliers</h3><p class="po-sub">Open value by supplier and age bucket.</p><div class="po-chart" data-draw="c95" data-source="po"></div></div>
 <div class="po-card" id="c96"><h3><span class="po-n">96</span>POs by completion</h3><p class="po-sub">Share of each PO’s value already received.</p><div class="po-chart" data-draw="c96" data-source="po"></div></div>
+<div class="po-card" id="c103"><h3><span class="po-n">103</span>Short value by supplier ↗</h3><p class="po-sub">Value not supplied on short orders (GRN qty below PO qty; line closed).</p><div class="po-chart" data-draw="c103" data-source="po"></div></div>
+<div class="po-card po-wide" id="c104"><h3><span class="po-n">104</span>Short orders (line level)</h3><p class="po-sub">Largest shortfall first. Short qty = PO qty − GRN qty.</p><div class="po-tw"><table class="po-table"><thead><tr><th>PO</th><th data-need="ITEM">Item</th><th>PO date</th><th data-need="SUP">Supplier</th><th data-need="TEXT">Description</th><th class="po-num">PO qty</th><th class="po-num">GRN qty</th><th class="po-num">Short qty</th><th data-need="UNIT">Unit</th><th class="po-num">Short value</th><th class="po-num">Received %</th></tr></thead><tbody data-draw="t104"></tbody></table></div></div>
 <div class="po-card" id="c97"><h3><span class="po-n">97</span>Value by release indicator</h3><p class="po-sub">R = released, B = blocked; only 11- and 81-series use release.</p><div class="po-chart" data-draw="c97" data-source="po"></div></div>
 </div></section>
-<section class="po-sec" id="returns" hidden><h2 class="po-h2">Returns &amp; detail</h2><div class="po-grid">
+<section class="po-sec" id="returns" hidden><h2 class="po-h2">Returns</h2><div class="po-grid">
 <div class="po-card" id="c98"><h3><span class="po-n">98</span>Return value by material</h3><div class="po-chart" data-draw="c98" data-source="po"></div></div>
 <div class="po-card" id="c99"><h3><span class="po-n">99</span>Return value by week</h3><div class="po-chart" data-draw="c99" data-source="po"></div></div>
-<div class="po-card po-wide" id="c100"><h3><span class="po-n">100</span>Line-level explorer</h3><p class="po-sub">Search any PO, supplier, material or description; click a column header to sort.</p><div class="po-search"><span class="po-n">18</span><input id="po-search" type="search" class="po-input" placeholder="Search PO, supplier, material…" aria-label="Search lines"><span class="po-count" data-draw="t100n" data-source="po">—</span></div><div class="po-tw"><table class="po-table" data-source="po" data-row-key="Purchasing Document,Item"><thead><tr><th data-field="Purchasing Document" data-sort="doc">PO</th><th data-field="Item">Item</th><th data-field="Document Date" data-sort="iso">Date</th><th data-field="Supplier/Supplying Plant" data-sort="sup">Supplier</th><th data-field="Material" data-sort="mat">Material</th><th data-field="Short Text" data-sort="text">Description</th><th data-field="Order Quantity" class="po-num" data-sort="qty">Qty</th><th data-field="Order Unit" data-sort="unit">Unit</th><th data-field="Net Order Value" class="po-num" data-sort="val">Net value</th><th data-field="Still to be delivered (qty)" class="po-num" data-sort="still">Still to deliver</th><th class="po-num" data-sort="ov">Open value</th><th data-sort="status">Status</th><th data-field="Purchasing Group" data-sort="grp">Group</th></tr></thead><tbody data-draw="t100"></tbody></table></div></div>
 </div></section>
-</div></main></div>
+</div></main>
+<main id="vp" hidden><div class="po">
+<header class="po-head"><h2 class="po-title">Vendor Performance <span class="vp-sub">SIFOT scorecard</span></h2>
+<p class="po-lede" id="vp-period">—</p>
+<p class="po-note">Same logic as the Vendor Master SIFOT sheet. Due date = PO date + lead time. A line is On Time if it is received by the due date, or if at least the in-full threshold of its quantity has been received. Nothing received = Delay. Returns are left out. SIFOT = In Full % × On Time % for each vendor; the overall figures are averages across vendors.</p></header>
+<div class="col-warn" id="vp-need" hidden role="status"><p class="msg"></p><p class="found"></p></div>
+<div id="vp-body" hidden>
+<div class="vp-settings">
+<label class="po-f vp-set" id="vs_thr"><span class="po-fl">In-full threshold (%)</span><input type="number" id="vp-thr" class="po-input" min="0" max="100" step="5" value="80"></label>
+<label class="po-f vp-set" id="vs_dlt"><span class="po-fl">Default lead time (days)</span><input type="number" id="vp-dlt" class="po-input" min="0" max="365" step="1" value="7"></label>
+<div class="vp-src"><span class="po-fl">Lead time master</span><span id="vp-ltsrc">—</span></div>
+</div>
+<div class="po-kpis">
+<div class="po-kpi" id="v1"><div class="po-kl"><span class="po-n">V1</span>Vendors</div><div class="po-kv" id="vk1">—</div></div>
+<div class="po-kpi" id="v2"><div class="po-kl"><span class="po-n">V2</span>In Full %</div><div class="po-kv" id="vk2">—</div></div>
+<div class="po-kpi" id="v3"><div class="po-kl"><span class="po-n">V3</span>On Time %</div><div class="po-kv" id="vk3">—</div></div>
+<div class="po-kpi" id="v4"><div class="po-kl"><span class="po-n">V4</span>SIFOT</div><div class="po-kv" id="vk4">—</div></div>
+<div class="po-kpi" id="v5"><div class="po-kl"><span class="po-n">V5</span>PO lines scored</div><div class="po-kv" id="vk5">—</div></div>
+<div class="po-kpi" id="v6"><div class="po-kl"><span class="po-n">V6</span>Delayed lines</div><div class="po-kv" id="vk6">—</div></div>
+<div class="po-kpi" id="v7"><div class="po-kl"><span class="po-n">V7</span>Lines on default lead time</div><div class="po-kv" id="vk7">—</div></div>
+<div class="po-kpi" id="v17"><div class="po-kl"><span class="po-n">V17</span>Open lines (not received)</div><div class="po-kv" id="vk17">—</div></div>
+<div class="po-kpi" id="v18"><div class="po-kl"><span class="po-n">V18</span>Short-order lines</div><div class="po-kv" id="vk18">—</div></div>
+</div>
+<div class="po-filters">
+<label class="po-f" id="vf_store_l"><span class="po-fl">Store (Plant)</span><select class="dash-select" id="vf_store" aria-label="Store (Plant)"></select></label>
+<label class="po-f" id="vf_type_l"><span class="po-fl">Vendor type</span><select class="dash-select" id="vf_type" aria-label="Vendor type"></select></label>
+<label class="po-f" id="vf_vendor_l"><span class="po-fl">Vendor</span><select class="dash-select" id="vf_vendor" aria-label="Vendor"></select></label>
+<label class="po-f" id="vf_status_l"><span class="po-fl">Delivery status</span><select class="dash-select" id="vf_status" aria-label="Delivery status"></select></label>
+<div class="po-actions"><button id="vp-reset" class="po-btn" type="button">Reset filters</button><button id="vp-exp-sum" class="po-btn" type="button">Download scorecard</button><button id="vp-exp-rep" class="po-btn" type="button">Download vendor report</button></div>
+</div><p class="po-active" id="vp-active">—</p>
+<div class="po-grid">
+<div class="po-card po-wide" id="v8"><h3><span class="po-n">V8</span>Vendor scorecard</h3><p class="po-sub">Ranked by SIFOT. Click a row to filter everything to that vendor.</p><div class="po-tw"><table class="po-table vp-click"><thead><tr><th>Rank</th><th>Vendor Code</th><th>Vendor Name</th><th class="po-num">PO lines</th><th class="po-num">In Full %</th><th class="po-num">On Time %</th><th class="po-num">SIFOT</th><th class="po-num">Delayed lines</th></tr></thead><tbody id="vt8"></tbody></table></div></div>
+<div class="po-card" id="v9"><h3><span class="po-n">V9</span>Lowest SIFOT vendors</h3><p class="po-sub">The 15 weakest vendors; click a bar to filter.</p><div class="po-chart" id="vc9"></div></div>
+<div class="po-card" id="v10"><h3><span class="po-n">V10</span>Vendors by SIFOT band</h3><p class="po-sub">How many vendors fall in each score band.</p><div class="po-chart" id="vc10"></div></div>
+<div class="po-card" id="v11"><h3><span class="po-n">V11</span>Delivery status</h3><p class="po-sub">PO lines by status; click a slice to filter.</p><div class="po-chart" id="vc11"></div></div>
+<div class="po-card" id="v12"><h3><span class="po-n">V12</span>Delivery remarks</h3><p class="po-sub">Fully, partially or not delivered.</p><div class="po-chart" id="vc12"></div></div>
+<div class="po-card po-wide" id="v13"><h3><span class="po-n">V13</span>In Full % and On Time % by PO week</h3><p class="po-sub">Average of PO lines raised each week (Monday start).</p><div class="po-chart" id="vc13"></div></div>
+<div class="po-card" id="v14"><h3><span class="po-n">V14</span>Vendors with the most delayed lines</h3><p class="po-sub">Click a bar to filter.</p><div class="po-chart" id="vc14"></div></div>
+<div class="po-card" id="v19"><h3><span class="po-n">V19</span>Short orders by vendor</h3><p class="po-sub">Lines closed with less received than ordered; click a bar to filter.</p><div class="po-chart" id="vc19"></div></div>
+<div class="po-card" id="v15"><h3><span class="po-n">V15</span>Lead time source</h3><p class="po-sub">Lines using the vendor’s lead time vs the default.</p><div class="po-chart" id="vc15"></div></div>
+<div class="po-card po-wide" id="v16"><h3><span class="po-n">V16</span>Vendor report (line level)</h3><p class="po-sub">Same columns as the Vendor Report sheet. Search any PO, vendor, material or description.</p><div class="po-search"><input id="vp-search" type="search" class="po-input" placeholder="Search PO, vendor, material…" aria-label="Search vendor report"><span class="po-count" id="vp-count">—</span></div><div class="po-tw"><table class="po-table"><thead><tr><th>PO No</th><th>PO Date</th><th>Vendor Code</th><th>Vendor Name</th><th>Material</th><th>Description</th><th>Unit</th><th class="po-num">Order Qty</th><th>Lead Time Source</th><th class="po-num">Lead Time (Days)</th><th>Due Date</th><th class="po-num">Received Qty</th><th>Last GRN Date</th><th class="po-num">Open Qty</th><th class="po-num">Short Qty</th><th class="po-num">In Full %</th><th>Delivery Status</th><th>On Time</th><th>Remarks</th><th>Store (Plant)</th></tr></thead><tbody id="vt16"></tbody></table></div></div>
+</div></div></div></main>
+</div>
+<script type="text/plain" id="lt-data">Vendor Code,Vendor Name,Category,Material,Short Text,Lead Time (Days)
+100176,Ale India,Active,70009406,CAP DISPOSABLE,5
+100176,Ale India,Active,70011449,NITRILE GLOVES,5
+100215,Ambica Enterprises,Active,20000048,PAPER BOWL 20 OZ,7
+100215,Ambica Enterprises,Active,20000057,PAPER GLASS 390 ML,7
+100215,Ambica Enterprises,Active,20000174,Paper Pulp Plate 10 No.,7
+100215,Ambica Enterprises,Active,20001549,Pulp Container 500 Ml,7
+100215,Ambica Enterprises,Active,20005884,PAPER CUP 40 ML,7
+100215,Ambica Enterprises,Active,20005897,"Pulp Plate 9""",7
+100215,Ambica Enterprises,Active,20006102,"Pulp Plate 7""",7
+100215,Ambica Enterprises,Active,20007474,Pulp Bowl 180 Ml,7
+100215,Ambica Enterprises,Active,20007475,Pulp Bowl 250 Ml,7
+100215,Ambica Enterprises,Active,20008308,PAPER GLASS 240ML DOUBLE WALL,7
+100215,Ambica Enterprises,Active,20008771,PULP BOWL 120 ML,7
+100215,Ambica Enterprises,Active,20008931,PULP TRAY 8 CP,7
+100317,Articolo India,Active,10007644,Pasta Penne 80 GM,7
+100317,Articolo India,Active,10007645,Pasta Fusilli 80 GM,7
+100362,ATMA RAM HUKUM CHAND,Active,10000019,GHEE DESI,4
+100518,Bhushan Oil & Fats Pvt. Ltd.,Active,10000330,GHEE VANASPATI,5
+100518,Bhushan Oil & Fats Pvt. Ltd.,Active,10000379,OIL,5
+100531,BIZKRAFT INDIA,Active,20000129,"Box Bhaji Corr (11""""*18 Bb1002"""")",5
+100531,BIZKRAFT INDIA,Active,20005781,Box- Bhaji 13X13X2.25 Orange,5
+100531,BIZKRAFT INDIA,Active,20008146,BOX CORR BHAJI (11*14),5
+100531,BIZKRAFT INDIA,Active,20008366,Box- Bhaji 11X11X2.25 Pink,5
+100531,BIZKRAFT INDIA,Active,20012087,Box Bhaji Varmala Collection 11 X 11,5
+100531,BIZKRAFT INDIA,Active,20012089,Box Bhaji Swagat Collection 12 X 15,5
+100531,BIZKRAFT INDIA,Active,20012090,Box Bhaji Sringhar Collection 13 X 13,5
+100531,BIZKRAFT INDIA,Active,20012091,Box Bhaji Baraat Collection 15 X 15,5
+100639,Chohan Handloom Industries,Active,70009420,DUSTER BLUE BORDER 18X18,5
+100639,Chohan Handloom Industries,Active,70009421,DUSTER GREEN BORDER 18X18,5
+100639,Chohan Handloom Industries,Active,70009513,DUSTER RED BORDER 18X18,5
+100639,Chohan Handloom Industries,Active,70009816,DUSTER YELLOW,5
+101132,Goldendays Creations Pvt. Ltd.,Active,20006020,Wooden Fork,5
+101132,Goldendays Creations Pvt. Ltd.,Active,20007759,Wooden Stirrer,5
+101132,Goldendays Creations Pvt. Ltd.,Active,20008723,WOODEN SPOON SMALL,5
+101132,Goldendays Creations Pvt. Ltd.,Active,20008889,WOODEN KNIFE 160 MM,5
+101132,Goldendays Creations Pvt. Ltd.,Active,70011449,NITRILE GLOVES,5
+101234,Haryana Offset Printers,Active,20001631,Sticker Badam Milk,10
+101234,Haryana Offset Printers,Active,20001636,Sticker Cold Coffee 280Ml,10
+101234,Haryana Offset Printers,Active,20001649,Sticker Mango Lassi,10
+101234,Haryana Offset Printers,Active,20008540,STICKER MASALA CHAACH,10
+101234,Haryana Offset Printers,Active,20008541,STICKER SWEET LASSI,10
+101234,Haryana Offset Printers,Active,20008863,STICKER DOD,10
+101234,Haryana Offset Printers,Active,20009124,STICKER (SEAL OF EXCELLENCE),10
+101234,Haryana Offset Printers,Active,20010274,USE BY STICKER,10
+101234,Haryana Offset Printers,Discontinue,20012031,Sleeve For Midnight,10
+101234,Haryana Offset Printers,Discontinue,20012032,Sticker Midnight,10
+101234,Haryana Offset Printers,Active,20012911,Tray Matt LTO,10
+101234,Haryana Offset Printers,Active,70008854,DAILY CASHIER REPORT,10
+101234,Haryana Offset Printers,Active,70008890,CASH STATEMENT REPORT,10
+101234,Haryana Offset Printers,Active,70010573,STICKER(BENGALI SWEETS),10
+101550,Kanha Industries,Active,20000061,Plain Poly 5 X 7,7
+101550,Kanha Industries,Active,20000156,Garbage Bag Big Blue,7
+101550,Kanha Industries,Active,20000313,Garbage Bag Big Green,7
+101550,Kanha Industries,Active,20006020,Wooden Fork,7
+101550,Kanha Industries,Active,20008723,WOODEN SPOON SMALL,7
+101578,Kavya Enterprises,Active,20000140,CLING FILM ROLL,7
+101578,Kavya Enterprises,Active,20000425,Tape Cello,7
+101578,Kavya Enterprises,Active,70009507,TOILET ROLL,7
+101662,Kushal Karyashala,Active,20000114,Alu Foil Roll,5
+101758,Maa Pet Private Limited,Active,20000037,Container 340Ml,5
+101758,Maa Pet Private Limited,Active,20000038,Container 500 Ml Lid,5
+101758,Maa Pet Private Limited,Active,20000188,Thali Plastick 8/1,5
+101758,Maa Pet Private Limited,Active,20000189,Thali Plastick Lid,5
+101758,Maa Pet Private Limited,Active,20001718,Container 1000Ml,5
+101758,Maa Pet Private Limited,Active,20008252,CONTAINER 500 ML,5
+101758,Maa Pet Private Limited,Active,20013188,4CP PP THALI,5
+101811,Manglam Enterprises,Active,20009124,STICKER (SEAL OF EXCELLENCE),12
+101811,Manglam Enterprises,Active,70008854,DAILY CASHIER REPORT,12
+101811,Manglam Enterprises,Active,70008890,CASH STATEMENT REPORT,12
+101811,Manglam Enterprises,Active,70010573,STICKER(BENGALI SWEETS),12
+102138,Om Agencies,Active,70009047,Chlorine Test Roll,5
+102138,Om Agencies,Active,70009457,ROZALEX,5
+102138,Om Agencies,Active,70009463,SOFT CARE PLUS,5
+102138,Om Agencies,Active,70009472,SU 319,5
+102138,Om Agencies,Active,70009474,SUMA BREAK UP D3.5,5
+102138,Om Agencies,Active,70009477,SUMA GRILL D9,5
+102138,Om Agencies,Active,70009478,SUMA SCALE D5,5
+102138,Om Agencies,Active,70009480,SUMA STAR D1,5
+102138,Om Agencies,Active,70009489,TASKI R6 ( 500ML ),5
+102138,Om Agencies,Active,70009569,KAY VEGI WASH,5
+102138,Om Agencies,Active,70011418,TASKI R1,5
+102138,Om Agencies,Active,70011803,HKP-URINAL SCREEN,5
+102138,Om Agencies,Active,70011886,POWER PADS,5
+102138,Om Agencies,Active,70011979,CLAX200S(5LTS-1CAN),5
+102138,Om Agencies,Active,70016637,Suma Floor Easy ( Sachet ) 47.5ML,5
+102138,Om Agencies,Active,70016638,Suma Sink Det 20Ml,5
+102138,Om Agencies,Active,70016643,Suma Deline 50Gm,5
+102138,Om Agencies,Active,70016649,Suma Sink San 35Gm,5
+102193,Packmaax India,Active,20000015,BOX FOLDING 1 KG CAKE,7
+102193,Packmaax India,Active,20000016,BOX FOLDING 2 PASTRIES,7
+102193,Packmaax India,Active,20000017,BOX FOLDING 4 PASTRIES,7
+102193,Packmaax India,Active,20000018,BOX FOLDING 6 PASTRIES,7
+102193,Packmaax India,Active,20000027,BOX LADDOO 4 PCS,7
+102193,Packmaax India,Active,20000030,Box Sweet 500 Gms,7
+102193,Packmaax India,Active,20000112,Box Pinni 1 Kg,7
+102193,Packmaax India,Active,20000115,Box Laddu 1Kg,7
+102193,Packmaax India,Active,20000116,BOX FOLDING 100 GM,7
+102193,Packmaax India,Active,20000118,Box Laddu 2 Pcs,7
+102193,Packmaax India,Active,20000119,Box Laddu 1 Pcs,7
+102193,Packmaax India,Active,20000120,BOX FOLDING 250GM,7
+102193,Packmaax India,Active,20000121,BOX FOLDING 1KG,7
+102193,Packmaax India,Active,20000122,Box Burfi 1Kg,7
+102193,Packmaax India,Active,20000133,Box- Kaju Katli 1 Kg,7
+102193,Packmaax India,Seasonal-Holi,20000137,Box Holi Gujia 1 Kg,7
+102193,Packmaax India,Seasonal-Karwa Chaoth,20000153,Box Folding 1 Kg Mathi,7
+102193,Packmaax India,Active,20000154,BOX FOLDING 500 GM CAKE,7
+102193,Packmaax India,Active,20000237,Box Bhaji 11 X 11,7
+102193,Packmaax India,Active,20000238,Box Bhaji 13 X 13,7
+102193,Packmaax India,Seasonal-Karwa Chaoth,20000245,Box Folding 500 Gms Mathi,7
+102193,Packmaax India,Active,20000252,Box Thali Jacket,7
+102193,Packmaax India,Seasonal-Teej,20008539,BOX GHEVER 1 KG,7
+102193,Packmaax India,Active,20012109,BOX KAJU PINNI MIX 4LINE HR03(DARK PINK),7
+102193,Packmaax India,Active,20012123,BOX GHEE SWEET MIX 800gm HR07(BABY BLUE),7
+102193,Packmaax India,Active,20012126,BOX CORP SWEET & NAMKN 800gm HR09(PEACH),7
+102193,Packmaax India,Active,20013033,Box Laddu 6 Pcs,7
+102193,Packmaax India,Active,20013675,Box Khoya Mix 5 Line HR06 Blue,7
+102193,Packmaax India,Active,20013676,Box Mix Sweet 4+1 HR05 Purple,7
+102193,Packmaax India,Active,20013718,Box Khoya Pinni 5 Line HR04 Orange,7
+102210,Paper & Card Wares,Active,20000179,Printed Paper 250Gms,5
+102210,Paper & Card Wares,Active,20006122,Vada Pao Newspaper Wrap,5
+102210,Paper & Card Wares,Active,20011474,Banana Leaf Printed Round Small,5
+102210,Paper & Card Wares,Active,20011477,Banana Leaf Printed Round Big,5
+102221,Paris Food & Chemical Industries,Active,10000422,Soya Sauce,7
+102480,Ram Avtar Coal Supplier,Active,70010517,WOOD CHARCOAL,5
+102514,Rational Business Corporation (P) L,Active,70009132,POS ROLL(CASH PAID),7
+102581,Ritu Raj Agencies (P) Ltd,Active,10000395,Pickle Mix 15 GM,5
+102581,Ritu Raj Agencies (P) Ltd,Active,10000415,Chili Flakes Sachet,5
+102581,Ritu Raj Agencies (P) Ltd,Active,10000416,Oregano Sachet,5
+102581,Ritu Raj Agencies (P) Ltd,Active,10000421,Sauce Green Chilly,5
+102710,Sai Foodhouse Pvt Ltd,Active,10000059,Salt Tata,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000381,Oil Olive 1 LTR,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000417,Salt Sachet,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000418,Sugar Sachet,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000437,Tomato Ketchup 10 GM,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000729,Tomato Ketchup,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000736,Chili Vinegar 170 ML,7
+102710,Sai Foodhouse Pvt Ltd,Active,10000980,Powder Chutney MTR,7
+102710,Sai Foodhouse Pvt Ltd,Active,10004003,Sachet Equal1*100,7
+102710,Sai Foodhouse Pvt Ltd,Active,10007901,STRAWBERRY TOPPING,7
+102850,Shanti Auto Industries,Active,20000046,Paper Bowl 180 Ml,7
+102850,Shanti Auto Industries,Active,20000048,Paper Bowl 20 Oz,7
+102850,Shanti Auto Industries,Active,20000053,Paper Glass 150 Ml For Water,7
+102850,Shanti Auto Industries,Active,20000057,Paper Glass 390 Ml,7
+102850,Shanti Auto Industries,Active,20000173,Paper Bowl 250 Ml,7
+102850,Shanti Auto Industries,Active,20005884,Paper Cup 40 Ml,7
+102850,Shanti Auto Industries,Active,20005885,Paper Cup 40Ml Lid,7
+102921,Shree Balaji Traders,Active,20001717,Butter Paper 1Kg Size,5
+102962,Shree Shyam Foods,Active,10007901,Strawberry Topping,7
+103029,Shubham'S Poly Manufacturing Co.,Active,20000171,Paper Bag Big,5
+103029,Shubham'S Poly Manufacturing Co.,Active,20000172,Paper Bag Small,5
+103102,Sona Ceramics India,Active,20000183,Sakora G5 Mitti Kullhar,7
+103102,Sona Ceramics India,Active,20011524,SAKORA G1 MITTI KULLHAR,7
+103236,Swash Papertech Private Limited,Active,20001655,Sticker Plain 60*40,7
+103236,Swash Papertech Private Limited,Active,70009132,POS ROLL(CASH PAID),7
+103326,The Ribbon Factory,Active,20007226,Fancy Ribbon,7
+103524,Vason Printopack Private Limited,Active,20000015,Box Folding 1 Kg Cake,5
+103524,Vason Printopack Private Limited,Active,20000016,Box Folding 2 Pastries,5
+103524,Vason Printopack Private Limited,Active,20000017,Box Folding 4 Pastries,5
+103524,Vason Printopack Private Limited,Active,20000018,Box Folding 6 Pastries,5
+103524,Vason Printopack Private Limited,Active,20000027,BOX LADDOO 4 PCS,5
+103524,Vason Printopack Private Limited,Active,20000030,Box Sweet 500 Gms,5
+103524,Vason Printopack Private Limited,Active,20000112,Box Pinni 1 Kg,5
+103524,Vason Printopack Private Limited,Active,20000113,Box 4 Line Badam Pista,5
+103524,Vason Printopack Private Limited,Active,20000115,Box Laddu 1Kg,5
+103524,Vason Printopack Private Limited,Seasonal-Holi,20000117,Box Holi Gujia 500 Gm,5
+103524,Vason Printopack Private Limited,Active,20000118,Box Laddu 2 Pcs,5
+103524,Vason Printopack Private Limited,Active,20000119,Box Laddu 1 Pcs,5
+103524,Vason Printopack Private Limited,Active,20000122,Box Burfi 1Kg,5
+103524,Vason Printopack Private Limited,Active,20000133,Box- Kaju Katli 1 Kg,5
+103524,Vason Printopack Private Limited,Active,20000154,Box Folding 500 Gm Cake,5
+103524,Vason Printopack Private Limited,Active,20000252,Box Thali Jacket,5
+103524,Vason Printopack Private Limited,Active,20005803,Box Laddu 7 Pcs,5
+103524,Vason Printopack Private Limited,Seasonal-Teej,20008538,BOX GHEVER 500GM,5
+103524,Vason Printopack Private Limited,Seasonal-Karwa Chaoth,20009769,BOX FOLDING MATHI & BAKLAVA,5
+103524,Vason Printopack Private Limited,Active,20012109,BOX KAJU PINNI MIX 4LINE HR03(DARK PINK),5
+103524,Vason Printopack Private Limited,Active,20012123,BOX GHEE SWEET MIX 800gm HR07(BABY BLUE),5
+103524,Vason Printopack Private Limited,Active,20012126,BOX CORP SWEET & NAMKN 800gm HR09(PEACH),5
+103524,Vason Printopack Private Limited,Active,20013675,Box Khoya Mix 5 Line HR06 Blue,5
+103524,Vason Printopack Private Limited,Active,20013676,Box Mix Sweet 4+1 HR05 Purple,5
+103524,Vason Printopack Private Limited,Active,20013718,Box Khoya Pinni 5 Line HR04 Orange,5
+103643,Wonder Packaging,Active,20000345,Roll Printed 130Mm,5
+103643,Wonder Packaging,Active,20006104,Roll Printed 270Mm,5
+103643,Wonder Packaging,Active,20007510,Roll Printed 170Mm,5
+103643,Wonder Packaging,Active,20007511,Roll Printed 190Mm,5
+103938,Conscious Packaging,Active,20000175,Paper Straw 8 Mm,5
+103938,Conscious Packaging,Active,20006020,Wooden Fork,5
+103938,Conscious Packaging,Seasonal-Navratri,20007163,Cocktail Stirrer,5
+103938,Conscious Packaging,Active,20007759,Wooden Stirrer,5
+103938,Conscious Packaging,Active,20008723,WOODEN SPOON SMALL,5
+104035,M/S FRESH FOOD CONCEPTS,Active,F2960020091,Aam Panna,7
+104035,M/S FRESH FOOD CONCEPTS,Active,F30370000,Masala Shinkaji,7
+104306,J.S.KHANNA &SONS,Active,20005870,NET POLKA DOT (SMALL),7
+104306,J.S.KHANNA &SONS,Active,20005895,PRINTED RIBBION,7
+104308,ARHAM HYGIENIX,Active,20006020,Wooden Fork,5
+104308,ARHAM HYGIENIX,Active,20007759,Wooden Stirrer,5
+104308,ARHAM HYGIENIX,Active,20008723,WOODEN SPOON SMALL,5
+104308,ARHAM HYGIENIX,Active,20008889,WOODEN KNIFE 160 MM,5
+104445,DCM SHRIRAM INDUSTRIES L,Active,10000418,Sugar Sachet,5
+104524,AJANTA BOTTLE PRIVATE LI,Active,20002302,Glass Bttle 300 Ml With Lid,7
+104524,AJANTA BOTTLE PRIVATE LI,Active,20009311,Glass Bottle 200 ML With Lid,7
+104583,SGM PAPER PRODUCTS,Active,20000046,Paper Bowl 180 Ml,5
+104583,SGM PAPER PRODUCTS,Active,20000048,Paper Bowl 20 Oz,5
+104583,SGM PAPER PRODUCTS,Active,20000053,Paper Glass 150 Ml For Water,5
+104583,SGM PAPER PRODUCTS,Active,20000173,Paper Bowl 250 Ml,5
+105137,MOON BEVERAGES LIMITED,Active,40000001,Can Coke,7
+105137,MOON BEVERAGES LIMITED,Active,40000002,Can Diet Coke,7
+105137,MOON BEVERAGES LIMITED,Active,40000003,Can Sprite,7
+105137,MOON BEVERAGES LIMITED,Active,40000004,Can Fanta,7
+105137,MOON BEVERAGES LIMITED,Active,40000005,Can Zero,7
+105174,PARTH CHILDREN BOOK PVT.,Active,20000175,,5
+105545,NATURE OILS & GRAINS IND,Active,10000330,GHEE VANASPATI,7
+105545,NATURE OILS & GRAINS IND,Active,10000374,MILK TETRAPACK,7
+105545,NATURE OILS & GRAINS IND,Active,10000379,OIL,7
+105545,NATURE OILS & GRAINS IND,Active,10001540,MILK TETRA PACK FCM,7
+105549,MANAN OVERSEAS PVT.LTD.,Active,10008247,Chinese Golden Sella Rice,5
+105549,MANAN OVERSEAS PVT.LTD.,Active,10008248,Basmati Rice XXXL,5
+105683,SHUBHAM ENTERPRISES,Active,10008237,Coffee Beans Lavazza,5
+105705,VRS Food Limited,Active,10000019,GHEE DESI,7
+106057,SHRIARIHANT PAPERS AND C,Active,20000046,Paper Bowl 180 Ml,7
+106057,SHRIARIHANT PAPERS AND C,Active,20000173,Paper Bowl 250 Ml,7
+106057,SHRIARIHANT PAPERS AND C,Active,20005884,Paper Cup 40 Ml,7
+106060,SAFFRON ENTERPRISES,Active,10007396,Noodles Dry,5
+106439,RAM PACKAGING SOLUTIONS,Active,20000466,TAPE ADHESIVE 72*130 MTR,10
+106506,A.T. OVERSEAS,Active,10000059,Salt Tata,5
+106506,A.T. OVERSEAS,Active,10006685,Rice Bhandari,5
+106506,A.T. OVERSEAS,Active,10008247,Chinese Golden Sella Rice,5
+106506,A.T. OVERSEAS,Active,10008248,Basmati Rice XXXL,5
+106644,SRA INTERNATIONAL,Active,20000178,Printed Paper 1Kg,5
+106644,SRA INTERNATIONAL,Active,20000179,Printed Paper 250Gms,5
+106644,SRA INTERNATIONAL,Active,20006122,Vada Pao Newspaper Wrap,5
+106644,SRA INTERNATIONAL,Active,20011474,Banana Leaf Printed Round Small,5
+106644,SRA INTERNATIONAL,Active,20011477,Banana Leaf Printed Round Big,5
+106644,SRA INTERNATIONAL,Active,20012911,Tray Matt LTO,5
+106646,NUTASTE FOOD AND DRINK L,Active,10000415,Chili Flakes Sachet,10
+106646,NUTASTE FOOD AND DRINK L,Active,10000416,Oregano Sachet,10
+106646,NUTASTE FOOD AND DRINK L,Active,10006714,Lemon Ice Tea,10
+106646,NUTASTE FOOD AND DRINK L,Active,10007901,STRAWBERRY TOPPING,10
+106652,GLOBUS INC,Active,20000059,Paper Napkin 4Fold,5
+106652,GLOBUS INC,Active,20000114,Alu Foil Roll,5
+106652,GLOBUS INC,Active,20000140,Cling Film Roll,5
+106855,SHRI RAM TRADING,Active,40000001,Can Coke,7
+106855,SHRI RAM TRADING,Active,40000002,Can Diet Coke,7
+106855,SHRI RAM TRADING,Active,40000003,Can Sprite,7
+106855,SHRI RAM TRADING,Active,40000004,Can Fanta,7
+106855,SHRI RAM TRADING,Active,40000005,Can Zero,7
+107083,DESAI FOODS PVT. LTD.,Seasonal-Navratri,10007351,Nav Aloo Papad,7
+107248,WHOLESOME PAPER PRODUCTS,Active,20000059,Paper Napkin 4Fold,5
+107248,WHOLESOME PAPER PRODUCTS,Active,20000114,Alu Foil Roll,5
+107248,WHOLESOME PAPER PRODUCTS,Active,20000140,CLING FILM ROLL,5
+107248,WHOLESOME PAPER PRODUCTS,Active,70009507,TOILET ROLL,5
+107350,MAHODAR BEVERAGES PRIVAT,Active,40000430,MINERAL WATER 500 ML,5
+107386,SHRI SAI TRADEWELL LLP,Active,10000019,GHEE DESI,7
+107532,VIBHA PUBLICATION PRIVAT,Active,20000171,Paper Bag Big,5
+107532,VIBHA PUBLICATION PRIVAT,Active,20000172,Paper Bag Small,5
+107593,HEALTH PLATTER GLOBAL PR,Active,10007856,Tea Gold,7
+107651,MAHODAR BEVERAGES PRIVAT,Active,40000430,MINERAL WATER 500 ML,5
+107689,SHUDH GARHWAL PANEER PRIVATE LIMITE,Active,10000374,Milk Tetrapack,3
+107689,SHUDH GARHWAL PANEER PRIVATE LIMITE,Active,10001540,Milk Tetra Pack Fcm,3
+107731,H.K OFFICE SOLUTIONS,Active,20011402,CORN STARCH SPOON 160MM,7
+107791,CRESCENT DOTS-N- LINES P,Active,20000015,Box Folding 1 Kg Cake,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000016,Box Folding 2 Pastries,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000017,Box Folding 4 Pastries,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000018,Box Folding 6 Pastries,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000116,Box Folding 100 Gm,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000120,Box Folding 250Gm,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000121,Box Folding 1Kg,10
+107791,CRESCENT DOTS-N- LINES P,Active,20000154,Box Folding 500 Gm Cake,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013210,Raj Kachori Sleeve,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013211,Chaat Paper Sleeve,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013467,South Indian Packaging Kit,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013468,Thali Packaging Kit,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013469,Choley Bhatura Packaging Kit,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013480,Generic Packaging Kit,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013498,Generic Adjustable Box,10
+107791,CRESCENT DOTS-N- LINES P,Active,20013499,Generic Bread Box,10
+107836,JAI BALAJI,Active,20012560,CARRY BAG FOR SYRUP 1 PCS,20
+107836,JAI BALAJI,Active,20012561,CARRY BAG FOR SYRUP 2 PCS,20
+107836,JAI BALAJI,Active,20012562,CARRY BAG FOR SYRUP 3 PCS,20
+107836,JAI BALAJI,Active,20014473,Jute Bag Bhaji Big,20
+107836,JAI BALAJI,Active,20014474,Jute Bag Bhaji Small,20
+107836,JAI BALAJI,Active,20014476,Jute Bag 25 Kg,20
+107879,ARPAN CREATIONS,Active,20006020,Wooden Fork,5
+107879,ARPAN CREATIONS,Active,20007759,Wooden Stirrer,5
+107879,ARPAN CREATIONS,Active,20008723,WOODEN SPOON SMALL,5
+107879,ARPAN CREATIONS,Active,20008889,WOODEN KNIFE 160 MM,5
+107978,ASHIMA PAPER PRODUCTS,Active,20000046,Paper Bowl 180 Ml,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000048,Paper Bowl 20 Oz,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000053,Paper Glass 150 Ml For Water,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000057,Paper Glass 390 Ml,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000144,Dome Lid For 390Ml Glass,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000173,Paper Bowl 250 Ml,7
+107978,ASHIMA PAPER PRODUCTS,Active,20000346,LID FOR PAPER GLASS 240ML,7
+107978,ASHIMA PAPER PRODUCTS,Active,20005884,Paper Cup 40 Ml,7
+107978,ASHIMA PAPER PRODUCTS,Active,20005885,Paper Cup 40Ml Lid,7
+107978,ASHIMA PAPER PRODUCTS,Active,20008308,PAPER GLASS 240ML DOUBLE WALL,7
+107978,ASHIMA PAPER PRODUCTS,Active,20013481,Paper Bowl 100ml,7
+107978,ASHIMA PAPER PRODUCTS,Active,20013505,Paper Lid For Bowl 100 Ml,7
+108078,CARRY WELL PACKAGING PVT.LTD.,Seasonal-Holi,20000170,Paper Bag (Holi Gujia Box),5
+108078,CARRY WELL PACKAGING PVT,Active,20000171,Paper Bag Big,5
+108078,CARRY WELL PACKAGING PVT,Active,20000172,Paper Bag Small,5
+108078,CARRY WELL PACKAGING PVT.LTD.,Seasonal-Diwali,20011344,Carry Bag For Gift Pack,5
+108078,CARRY WELL PACKAGING PVT,Seasonal-Teej,20011885,PAPER BAG SMALL FOR TEEJ,5
+108078,CARRY WELL PACKAGING PVT,Seasonal-Teej,20012655,PAPER BAG BIG FOR TEEJ,5
+108078,CARRY WELL PACKAGING PVT,Active,20013500,Paper Bag Extra Large,5
+108125,M/S A C E FOODS,Active,10004692,Ice Cream Cone,7
+108173,DELTA INNOVATIVE SSOLUTI,Active,70009429,HAND PADS BROWN 12*25,10
+108173,DELTA INNOVATIVE SSOLUTI,Active,70009507,TOILET ROLL,10
+108173,DELTA INNOVATIVE SSOLUTI,Active,70009531,TASKI DIVER FRIN MOP300GLOPEND,10
+108173,DELTA INNOVATIVE SSOLUTI,Active,70011886,POWER PADS,10
+108193,FOMEX GROUP INC.,Seasonal-Navratri,20011371,Pulp 2 D Tray,10
+108416,SAMAY PRINT SOLUTIONS PRIVATE LIMIT,Seasonal-Ganesh Chaturthi,20012919,Box Modak 16 Pcs,15
+108459,ETIBAHN,Active,20000171,PAPER BAG BIG,7
+108459,ETIBAHN,Active,20000172,PAPER BAG SMALL,7
+108527,DUGAR POLYMERS LIMITED,Active,20000114,Alu Foil Roll,7
+108527,DUGAR POLYMERS LIMITED,Active,20000123,Foil Aluminium 1200 Ml Lid,7
+108527,DUGAR POLYMERS LIMITED,Active,20000124,Foil Aluminium 1200 Ml,7
+108527,DUGAR POLYMERS LIMITED,Active,20000311,Foil Aluminium 750 Ml,7
+108527,DUGAR POLYMERS LIMITED,Active,20000312,Foil Aluminium 750 Ml Lid,7
+108527,DUGAR POLYMERS LIMITED,Active,20007243,Foil Aluminium 450 Ml,7
+108527,DUGAR POLYMERS LIMITED,Active,20007244,Foil Aluminium 450 Ml Lid,7
+108533,MYGREEN ENVIROPRODUCTS P,Active,20000156,Garbage Bag Big Blue,7
+108533,MYGREEN ENVIROPRODUCTS P,Active,20000313,Garbage Bag Big Green,7
+108550,INDIAN CLAY CRAFTS,Active,20012278,Handi For RICE,7
+108581,M/S ZEUS AND TRIUMPH PAC,Active,20000171,Paper Bag Big,7
+108581,M/S ZEUS AND TRIUMPH PAC,Active,20000172,Paper Bag Small,7
+108611,Detpak India Private Lim,Active,20000171,Paper Bag Big,7
+108611,Detpak India Private Lim,Active,20000172,Paper Bag Small,7
+108676,RPG Enterprises,Active,20012471,ALLU. FOIL POUCH 400 ML FOR TEA FLASK,10
+108676,RPG Enterprises,Active,20012477,TEA FLASK BOX 400 ML,10
+108726,A V Packaging,Active,20000046,Paper Bowl 180 Ml,7
+108726,A V Packaging,Active,20000048,Paper Bowl 20 Oz,7
+108726,A V Packaging,Active,20000053,Paper Glass 150 Ml For Water,7
+108726,A V Packaging,Active,20000057,Paper Glass 390 Ml,7
+108726,A V Packaging,Active,20000173,Paper Bowl 250 Ml,7
+108726,A V Packaging,Active,20000346,LID FOR PAPER GLASS 240ML,7
+108726,A V Packaging,Active,20005884,Paper Cup 40 Ml,7
+108726,A V Packaging,Active,20008308,PAPER GLASS 240ML DOUBLE WALL,7
+108726,A V Packaging,Active,20013481,Paper Bowl 100ml,7
+108726,A V Packaging,Active,20013505,Paper Lid For Bowl 100 Ml,7
+108766,Shubanprint Pack Private,Active,20013210,Raj Kachori Sleeve,5
+108766,Shubanprint Pack Private,Active,20013211,Chaat Paper Sleeve,5
+108766,Shubanprint Pack Private,Active,20013467,South Indian Packaging Kit,5
+108766,Shubanprint Pack Private,Active,20013468,Thali Packaging Kit,5
+108766,Shubanprint Pack Private,Active,20013469,Choley Bhatura Packaging Kit,5
+108766,Shubanprint Pack Private,Active,20013480,Generic Packaging Kit,5
+108766,Shubanprint Pack Private,Active,20013498,Generic Adjustable Box,5
+108766,Shubanprint Pack Private,Active,20013499,Generic Bread Box,5
+108807,Ayan Industries,Active,20000345,Roll Printed 130Mm,7
+108807,Ayan Industries,Active,20006104,Roll Printed 270Mm,7
+108807,Ayan Industries,Active,20007510,Roll Printed 170Mm,7
+108807,Ayan Industries,Active,20007511,Roll Printed 190Mm,7
+108807,Ayan Industries,Active,20013482,Sealing Roll for 4CP Thali,7
+108858,HMPL INC,Active,70017709,Filter Paper Small 500*222mm,15
+108858,HMPL INC,Active,70017720,Filter Paper Large 550*350mm,15
+108867,Veetrag Packaging,Active,20000035,Carton New Pack,5
+108867,Veetrag Packaging,Active,20000036,Cartoon Laddoo,5
+108867,Veetrag Packaging,Active,20000059,Paper Napkin 4Fold,5
+108867,Veetrag Packaging,Active,20000116,Box Folding 100 Gm,5
+108867,Veetrag Packaging,Active,20000120,Box Folding 250Gm,5
+108867,Veetrag Packaging,Active,20002187,Cartoon Assorted,5
+108867,Veetrag Packaging,Active,20005887,Paper Plate 7 No,5
+108969,Prodelta Plast Private L,Active,20013188,4CP PP Thali,20
+109588,Pineberg Technologies Pr,Active,20000046,Paper Bowl 180 Ml,7
+109588,Pineberg Technologies Pr,Active,20000048,Paper Bowl 20 Oz,7
+109588,Pineberg Technologies Pr,Active,20000053,Paper Glass 150 Ml For Water,7
+109588,Pineberg Technologies Pr,Active,20000057,Paper Glass 390 Ml,7
+109588,Pineberg Technologies Pr,Active,20000173,Paper Bowl 250 Ml,7
+109588,Pineberg Technologies Pr,Active,20005884,Paper Cup 40 Ml,7
+109588,Pineberg Technologies Pr,Active,20008308,PAPER GLASS 240ML DOUBLE WALL,7
+109766,Buzil Rossari Private Li,Active,20000114,Alu Foil Roll,8
+109766,Buzil Rossari Private Li,Active,20000123,Foil Aluminium 1200 Ml Lid,8
+109766,Buzil Rossari Private Li,Active,20000124,Foil Aluminium 1200 Ml,8
+109766,Buzil Rossari Private Li,Active,20000140,Cling Film Roll,8
+109766,Buzil Rossari Private Li,Active,20000311,Foil Aluminium 750 Ml,8
+109766,Buzil Rossari Private Li,Active,20000312,Foil Aluminium 750 Ml Lid,8
+109766,Buzil Rossari Private Li,Active,20007243,Foil Aluminium 450 Ml,8
+109766,Buzil Rossari Private Li,Active,20007244,Foil Aluminium 450 Ml Lid,8
+109963,Worldstar Packaging Indu,Active,20000053,Paper Glass 150 Ml For Water,7
+109963,Worldstar Packaging Indu,Active,20008308,PAPER GLASS 240ML DOUBLE WALL,7
+113206,Medlive Healthcare Priva,Active,70009406,CAP DISPOSABLE,7
+113206,Medlive Healthcare Priva,Active,70011449,NITRILE GLOVES,7
+161135,ACHRU MAL & SONS,Active,10004529,Coffee Beans Café Espresso,5
+221194,KUMAR PRINTER PVT. LTD.,Active,20013746,Box Premium Sweets 25 pcs,10
+221194,KUMAR PRINTER PVT. LTD.,Active,20013747,Box Premium Sweets 16 pcs,10
+221194,KUMAR PRINTER PVT. LTD.,Active,20013748,Box Badam Pista Blue,10
+221194,KUMAR PRINTER PVT. LTD.,Active,20013749,Box Kaju Mix Green,10
+223414,PEST SHIELDS INDIA PVT L,Active,70017751,Herbal IFA Flykill,5
+250151,Atom,Active,70012064,PLASTIC GLASS,7
+250151,Atom,Active,70012654,"MEL.FULL PLATE TULIP 10""",7
+250151,Atom,Active,70016092,MELAMINE CHAT PLATE 6,7
+250151,Atom,Active,70016798,MELAMINE SPOON,7
+250151,Atom,Active,70016799,MELAMINE FORK,7
+250151,Atom,Active,70016805,MELAMINE THALI 8 COMPARTMENT,7
+250151,Atom,Active,70016904,MELAMINE PLATE 3 IN 1,7
+250151,Atom,Active,70016905,MELAMINE BOWL OVAL SHAPE,7
+250486,Shri Ganesh Ceramics,Active,20000183,SAKORA G5 MITTI KULLHAR,7
+250486,Shri Ganesh Ceramics,Active,20011524,SAKORA G1 MITTI KULLHAR,7
+250486,Shri Ganesh Ceramics,Active,20012278,HANDI FOR RICE,7
+GUGN,HALDIRAM MANUFACTURING CO. PVT. LTD,Trading,Trading,Trading,5
+MTHB,HALDIRAM MARKETING PVT LTD,Trading,Trading,Trading,5
+MTHC,HALDIRAM MARKETING PVT LTD,Trading,Trading,Trading,5
+MTNR,HALDIRAM PRODUCTS PVT LTD,Trading,Trading,Trading,5
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Trading,Trading,Trading,4
+N63B,M/S HALDIRAM SNACKS PVT.LTD,Trading,Trading,Trading,4
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000067,Premix Nav Chaach 4 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00000068,Nav. Pakora Batter Premix,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00000163,Tandoori Chaat Masala,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000200,PREMIX DAHI BHALLA MASALA 100 GMS/PKT,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000238,Premix Raj Kachori Masala : 250 Gms,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000246,Premix Kasoori Methi 1 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00000249,Makki Atta Premix 01Kg 3PL,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000254,Premix Dhokla,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00000257,Premix Singhara Paratha,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000263,Premix Cutlet Besan,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000284,Jeera Sabut 5 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00000588,INT Agra Sev,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00002029,Amritsari Kulcha Dough Premix,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002076,Premix Jalebi Maida,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002077,Premix Pakodi Hot,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002078,Premix Pakodi Cold,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002083,Masala Paneer Pakora,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002089,Premix Kadhai Paneer Masala,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002234,Besan For Vada Premix 260Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002235,Bhalla (Cold) Premix 125Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002236,Bhalla (Hot) Premix 185Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002237,Bhatura Pithi Premix 35Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002238,Bhatura Premix,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002251,Fry Mirchi Masala Premix 125Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002396,Matar Kulcha Masala Premix 8Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00002402,Nav Peanut Cutlet Premix,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002403,Pakoda Basan Premix 0.250 Kg,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002407,Poori Premix 0.32 Kg,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002408,Premix Aloo Masala Tadka 13 G,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002417,Premix Tanatan Dhokla Masala 80 Gms,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002418,Rawa Atta Premix 0.100 Kg,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002419,Roti Premix 1 Kg,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002468,Premix Aloo Tikki Masala,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002470,Sugar Pouch (190 Gm) For Lassi,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002502,PREMIX BLACK PEPPER CRUSHED,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002506,PREMIX PHARMA SUGAR,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002564,PREMIX PANEER PRANTHA/KULCHA,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002566,PREMIX ALOO ONION PRANTHA/KULCHA,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00002718,PREMIX MISSI ROTI,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00002865,Nav Paneer Pakora Marination,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00002873,Sendha Salt Sachet (For Fresh Lime Soda),3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00002913,PREMIX SOFT NAAN 1 KG,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003024,PREMIX RED CHILLY WHOLE,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003083,SPICE MIX - CHINESE 10 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003084,SPICE MIX - CHINESE 4 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003087,SALT 20 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003090,BLACK SALT 2 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00003146,Sendha Salt Sachet (For Sabudana Tikki),3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00003610,Spice mix-raita premix 15 gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00003810,Nav. Chaat Masala (Tawa Aloo Chaat),3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00004399,Premix - Singhara Poori 700g,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004704,PREMIX MAIDA FOR SNACKS 1025 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004705,PREMIX MAIDA FOR TANDOOR 500 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004706,INT METHI PATTA 3 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004707,PREMIX DHOKLA TADKA 792 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00004801,Nav Chat Masala,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00004802,Nav Chat Masala,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004923,Premix Dhokla Tadka 13 GM,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004928,INT Kali Mirch Powder 25 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004929,INT Sugar 500 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004930,INT Kasoori Methi 5 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004932,INT SR - Chat Masala 50 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004934,INT Salt Tata 20 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004935,INT Salt Tata 5 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004936,INT Chilly Red 10 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00004937,INT Maida 500 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00005351,Soda Sikanji Masala 10Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00005352,Salt Sendha- 5 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00005595,Matra Tadka 18gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00005597,INT Urad Dal Powder- 100Gm(Dariba Jalebi),3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00005675,INT Amritsari kulcha stuffing premix 25Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00005812,Premix Navratra Khichdi Mix Masala -5 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Seasonal,S00005813,Premix Unsalted Roasted Peanut -25 Gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Active,S00006774,Premix Rice Dhokla Tadka 11 gm,3
+N65A,M/S HALDIRAM SNACKS PVT LTD-SEC65,Trading,Trading,Trading,7
+N65E,M/S HALDIRAM SNACKS PVT.LTD,Trading,Trading,Trading,7
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Trading,Trading,Trading,4
+N67B,HALDIRAM SNACKS PRIVATE LIMITED,Trading,Trading,Trading,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Trading,Trading,Trading,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Trading,Trading,Trading,4
+NETH,HALDIRAM ETHNIC FOODS PVT LTD,Trading,Trading,Trading,5
+DC63,HALDIRAM MARKETING PVT LTD,Active,F6382012091,GF-BAJRA & JAGGERY COOKIES 120 GMS,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F6384020091,GF-RUSK 200 GMS,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F6385010091,GF-QUINOA CHIPS 100 GMS,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F6387015091,GF-DIET CHIDWA 150 GMS,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F6388015091,GF-DIET MIXTURE 150 GMS,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8717012091,GF Chocolate Chip Cookies 120g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8719012091,GF Nutty-Fibre Chocolat Chip Cookies120g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8720012091,"GF Nutty-Fibre Raisin Cookies,120g",7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8723012091,Jawar Cookies 120g (Diabetic Friendly),7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8724015091,Gluten Free Papri Chaat 150g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F87261000,Gluten Free Chapati Mix 1kg,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F87301000,GF Multipurpose Mix 1kg,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8732050091,GF Quinoa Flour 500g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8734015091,Bengal Gram Chips 150g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8741007091,Gur Coated Sesame Balls 70g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8742012091,Fig Walnut Raisin Cookies 120g,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8745010091,"GF Almonds Choco Chip Cookies, 100g",7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8800015091,LOW CAL MULTIGRAIN BHEL 150G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8806012091,GF FIG ALMOND COOKIES 120G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8831008091,PERI PERI STIX 80G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8832004091,MASALA CHASKA 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8833007091,HAZELNUT BITES 70G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8834007091,SUPER SEEDS 70G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8835007091,NUTTY BUDDY 70G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8836004091,SOUTH EXPRESS 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8837004091,SIMPLY SOUTH 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8838007091,CHOCO DELIGHT 70G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8839004091,CHEESY BITES 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8843008091,POWER STIX 80G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8844004091,CLASSIC FOREVER 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8845004091,PIZZA TWIST 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8846004091,SIZZLING PERI PERI 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8853010091,GF BLUE BERRY COOKIES 100G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8867010091,GF MASALA MASTI 100G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8868008091,GF CHEESY SPINACH CRACKER 80G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8869010091,GF CRUNCHY MUNCHY 100G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8870008091,GF KRUNCHY BEETROOT CRACKER 80G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F8959008091,"GF COCONUT, FRUIT & NUT BITES 80 G",7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F89630040,ACHARI HOMESTYLE 40G,7
+DC63,HALDIRAM MARKETING PVT LTD,Active,F89550000,Chilli Garlic Sauce,3
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1136020091,N COOKIES FRUIT & NUT 200 GM*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1154015091,N COOKIES HEAVEN AJWAIN 150 GM*3.6 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1163020091,N COOKIES H BADAM PISTA 200 GM*4.8 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1175015091,N COOKIES HEAVEN JEERA 150 GM*3.6 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1178015091,N COOKIES HEAVEN KAJU 150 GM*3.60,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1184020091,N COOKIES H KAJU PISTA 200 GM*4.8 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1145017591,N COOKIES HEAVEN ATTA 175 GM*4.2 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1172018091,N COOKIES H COCONUT 180 GM*4.32 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2021040091,COOKIES HEAVEN CAKE RUSK 400 GMS*4.8 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2587020091,Khari Ajwain Puff 200*4.8,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2590020091,Khari Jeera Puff 200 Gms*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2593020091,Khari Masala Puff 200 Gms*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2596020091,Khari Methi Puff 200 Gms*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2599020091,KHARI MULTIGRAIN PUFF200*4.8,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F2602020091,Khari Plain Puff 200 Gms*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1265001591R,CREAM CONE 30 GM*2.880,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F2488025091,KARACHI HALWA (250 G),4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F2488050091,KARACHI HALWA (500 G),4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F4504025091,SOAN HALWA (250 G),4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F4504050091,SOAN HALWA (500 G),4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F0418040091,BATISA SLICE 400 G,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1490037591,DOM CHOLEY+PLAIN RICE 375 *7.5 (RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1474040091,DOM HOMESTYLE PARTHA+ALOO JEERA 400GM*8,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1507037591,DOM KADHI PAKODA+PLAIN RICE 375*7.5 (RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1532037591,DOM RAJMA+PLAIN RICE 375 *7.5 (RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1468037591,DOM RTE DAL MKHN+PEAS PLV 375GM*7.5 (RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1511037591,DOM RTE MUT PANEER+PLN RICE 375G*7.5(RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1543037591,DOM YELLOW DAL+PLAIN RICE 375 *7.5 (RL),4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1483030091,Domestic Rte Aloo Mutter 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1492030091,Domestic Rte Dal Makhani 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1495030091,Domestic Rte Dal Palak 300*6 Kgs,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1498030091,Domestic Rte Dal Tadka 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1501020091,Domestic Rte Hyderabadi Biryani 200 *4,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1504030091,Domestic Rte Kadhi Pakoda 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1510030091,Domestic Rte Mutter Paneer 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1513030091,Domestic Rte Palak Paneer 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1516030091,Domestic Rte Paneer Makhani 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1522030091,Domestic Rte Pao Bhaji 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1528030091,Domestic Rte Purani Delhi Choley 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1534030091,DOMESTIC RTE RAJMA RASEELA 300*6,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1537030091,Domestic Rte Shahi Paneer 300 Gms*6 Kg,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1540020091,Domestic Rte Veg Pulao 200*4 Kgs,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1609040091,Dry Petha 400 Gms*8,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1690010591,FD CHOLLEY CHAWAL 105g*2.52,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1693009091,FD DAL CHAWAL 90g*2.16,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1699006091,FD DAL KHICHDI 60g*1.44,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1709009091,FD DAL MAKHANI CHAWAL 90gm*2.16,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1696008091,FD KADHI CHAWAL 80g*1.92,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1702008091,FD POHA 80g*1.92,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1705010591,FD RAJMA CHAWAL 105g*2.52,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1708006891,FD UPMA 68g*1.632,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1684007091,FD VEGETABLE BIRYANI 70g*1.68,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F3670036091,Panipuri 360*4.32 [Domestic],4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F6301005091,RTE PASTE DAL MAKHANI 50 GM*3.60,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F6302008091,RTE PASTE MAGIC CURRY 80 GM*5.760,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F6303006591,RTE PASTE PAO BHAJI 65 GM*4.680,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F6304009091,RTE PASTE PUNJABI CHOLEY 90 GM*6.480,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F6305007591,RTE PASTE VEGETABLE BIRYANI 75 GM*5.40,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1481017591,DOMESTIC THEPLA PARATHA 175*7,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0049020091,All In One 200*16(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0490100091,Bhujia 1*12,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0496020091,Bhujia Plain 200*16(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0496040091,Bhujia Plain 400*12(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F2419020091,Kaju Mixture 200*12 (S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F2419040091,Kaju Mixture 400*12 (S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F2500020091,Kashmiri Mixture 200*12 (S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F2500040091,Kashmiri Mixture 400*12 (S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F2797020091,Long Sev 200*06(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F3130020091,Methi Sev 200*06(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F3268100091,Moong Dal 1 Kg*12 Kg,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F4450020091,Shahi Mixture 200*8,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F5404020091,CHANA CHUR 200 GM*16.00,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0049100091,ALL IN ONE 1000 GM*12.00,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0490020091,Bhujia 200*16 (Domestic),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0490040091,Bhujia 400*16(S67),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0556020091,Bombay Mixture 200*08(S67),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0715020091,Chana Cracker 200*12,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0718020091,Chana Cracker Heenj Jeera 200 *12,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0880020091,Chips Banana Classic 200*13.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0883020091,Chips Banana Masala 200*13.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0394020091,Chips Banana Tangy Tomato 200*13.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1798020091,GATHIYA 200 GMS*8,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1861015091,Golden Mixture 150*9.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F3364020091,Murukku 200 Gms*8.00 (D),4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4216020091,Ratlami Mixture 200*8,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4498025091,Soan Cake 250 Gms*10,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4498050091,Soan Cake 500 Gms*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4519050091,Soan Papdi (Cow Ghee) 500 Gms*10.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4510100091,Soan Papdi 1 Kg*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4510025091,Soan Papdi 250 Gms*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4510050091,Soan Papdi 500 Gms*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4534050091,Soan Papdi Sugar Free 500 Gms*10.00,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4537100091,Soan Papdi Veg Ghee 1 Kg*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4537025091,Soan Papdi Veg Ghee 250 Gms*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4537050091,Soan Papdi Veg Ghee 500 Gms*10,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4555015091,SOYA STIX 150 GM*10.50,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F6234015091,TEEKHA MEETHA 150 GM*9.60,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F192705000191,GULAB JAMUN 500 GMS*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4219015091,Ratlami Sev 150Gm*9.60,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0478020091,BHELPURI 200 GM*14.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0703100091,CHAM CHAM 1 KG*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1252020091,Cornflakes Mix 200*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1252040091,CORNFLAKES MIXTURE 400 GM*14.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1660015091,FATAFAT BHEL 150 GM*13.05,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1927100091,Gulab Jamun 1 Kg*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2545100091,KESAR RASBHARI 1 KG*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2773015091,LITE CHIWDA 150 GM*9.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1424015091,LITE MIXTURE 150 GM*9.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4144100091,Raj Bhog 1 Kg*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4186050091,RASGULLA 500 GMS*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2776015091,LITE MURMURA 150 GM*9.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1660008091,Fatafat Bhel (Cup) 80*1.92,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4981080091,VERMICELLI 800 GM*16.80,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4984042591,VERMICELLI-ROASTED 425 GM*17.00,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F5017100091,WHITE RASBHARI 1 KG*12,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F79130400,FL SMART MASALA OATS 400 GM*12.80,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F79140400,FL SMART TOMATO OATS 400 GM*12.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F0049040091,All In One 400*12(S67),4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1312020091,Dal Biji 200*8 (S67),4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1312040091,Dal Biji 400*8 (S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F3268020091,Moong Dal 200*16(S67),4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F3268040091,Moong Dal 400*16 (S67),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,S00003216,MINT MOJITO SYRUP 5 LTR*2 CAN,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,S00002533,NEW PLAIN ICE CREAM SYRUP 5 LTR*2,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4681075091,SYRUP BADAM KESARIA 750 ML* 9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4330075091,SYRUP ROSE 750 ML*9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4693075091,SYRUP THANDAI KESARIA 750 ML*9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2698075091,SYRUP KHUS 750 ML* 9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2959075091,SYRUP MANGO PANNA 750 ML* 9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F3802075091,SYRUP PINEAPPLE CRUSH 750 ML* 9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4684075091,SYRUP LEMON CRUSH 750 ML*9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4687075091,SYRUP ORANGE CRUSH 750ML* 9.0 (12),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0700020091,CHAKOLI 200 GM*9.0,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0088015051,ALOO MIXTURE 150 GM*13.50,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0748020052,CHANA NUT 200 GM*16,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0874020051,CHILLI CHATAK LACHHA 200 GM*9.00,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F3100020091,Medium Papad 200 Gms*16,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F3193020091,MINT LACHHA 200 GM*9.00,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F3589020091,PANCHRATTAN 200 GMS*16,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F3589040091,Panchrattan 400 Gms*8.00,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4360020091,Sada Papad 200 Gms*16,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0886017091,CHIPS CLASSIC SALTED 170 GM*5.10,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F088600250191R,CHIPS CLASSIC SALTED 60 GM*3.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F089500250191R,CHIPS MAST MASALA 60 GM*3.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0898017091,CHIPS PUDINA TREAT 170 GM*5.10,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F089800250191R,CHIPS PUDINA TREAT 60 GM*3.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F090700250191R,CHIPS SOUR CREAM N ONION 60 GM*3.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F091300250191R,CHIPS TANGY TOMATO 60 GM*3.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4486002591R,SNAC LITE FINGERS 85GM*3.57,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F5028002591R,WHOOPIES CHEEZI BALL 75GM*4.05,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4549002591R,SNAC LITE SOYA KATORI 85 GM*4.590,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4066020091,Punjabi Papad 200 Gms*16,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F0886000556R,CHIPS CLASSIC SALTED 13 GM*3.120,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F4375020055,SALTED PEANUT 200 GM*16,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F4375040091,SALTED PEANUT 400 GM*12.00,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F3724020091,Peanut Roasted (Crushed) 200Gm*12,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F3031020091,Masala Peanut 200*12,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F4759020091,Tasty Gup Shup 200*12,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4492002591R,SNAC LITE FUN WHEEL 85 GM*4.590,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4186100091,Rasgulla (Dom) 1 Kg*12.0,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1136040091,N COOKIES FRUIT & NUT 400 GM*4.80,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1145035091,N COOKIES HEAVEN ATTA 350 GM*4.2 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1163040091,N COOKIES H BADAM PISTA 400 GM*4.8 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1172036091,N COOKIES HEAVEN COCONUT 360 GM*4.32 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1175030091,N COOKIES HEAVEN JEERA 300 GM*3.6 KG,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1184040091,N COOKIES H KAJU PISTA 400 GM*4.8 KG,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F261404000491,Khatta Meetha (400+20)=420 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F261402000491,Khatta Meetha (200+10)=210 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F346302000491,Navrattan (200+10)=210 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F007602000491,Aloo Bhujia (200+10)=210 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F007604000491,Aloo Bhujia (400+20)=420 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F007610000491,Aloo Bhujia (1000+50)=1050Gm*12.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F408402000391,Punjabi Tadka (200+10)=210 Gm*11.76,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F346304000491,Navrattan (400+20)=420 Gm*16.80,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F346310000491,Navrattan (1000+50)=1050Gm*12.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F079302000491,Chatpata Dal (200+10)=210 Gm*12.600,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F349004000391,Nut Cracker(400+20)=420 Gm*12.6,4
+N68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F349002000491,Nut Cracker(200+10)= 210 Gm*16.8,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F11800250,N Cookies Kaju Nan Khatai 250 Gm*3 Kg,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F11930100,N COOKIES H OATSMEAL & HONEY 100G*2.4 KG,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0745015091,Chana Jor Garam 150 Gm*6.00,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F057402000291,Boondi Masala (200+10)=210 Gm*10.08,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F058902000291,Boondi Plain (200+10)=210 Gm*10.08,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F059202000291,Boondi Raita (200+10)=210 Gm*10.08,4
+N67A,M/S HALDIRAM SNACKS PVT LTD-SEC67,Active,F261410000491,Khatta Meetha (1000+50)=1050Gm*12.60,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F4720002591R,Takatak Chatpata Masala 95 Gm*7.600,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F6519025091,Milk Bread Toast 250 GM*5 KG NGP,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F6518025091,Elaichi Bread Toast 250 GM*5 KG NGP,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F19090200,GUJARATI MIXTURE 200*8(S67),4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0472020091,Mini Bhakad Badi 200 Gm*7.20,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F3073020091,Mathri 200 Gm*7.20,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4399020091,Samosa 200 Gm*7.20,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2278020091,Kachori 200 Gm*7.2kg,4
+N68A,HALDIRAM SNACKS PVT LTD-SEC68,Active,F3664009091,Panga Tangy Tomato 86 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F3196005591,Mint Makhana 50 Gm,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F1036005591,Chunki Chatpata Makhana 50Gm,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F2842005591,Makhana Salt & Pepper 50 Gm,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F2872005591,Makhana Salt & Butter 50 Gm,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F3547005591,Spicy Organo Makhana 50 Gm,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0697020091,Chai Puri 200Gm*9.0,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4280002552,Roasted Salted Cashews|25 GM*1.50 KG,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4284002552,Roasted Salted Almonds|25 GM*1.50 KG,4
+N63B,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4288002552,Roasted Masala Cashews|25 GM*1.50 KG,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F347802000351,Nimbu Masala|210 GM*8.40 KG,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000126,KIDS KIDDY - 1 PCS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000123,KIDS KIDDY -PACK OF THREE,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2839003591,MAGIC MAKHANA SALTED 35 GM,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F2842003591,MAGIC MAKHANA SALTED & PEPPER 35 GM,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1148010091,N COOKIES H CHOCOFILZ 100 GM,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1187025091,N COOKIES HEAVEN NAAN KHATAI 250 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000225,ROLL POLE RED VELVET 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000301,ROLL POLE SALTED BANANA CARAMEL,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000296,ROLL POLE STRAWBERRY 150 GM*4.50,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8234002091R,KRUNCHER TANGY TOMATO 50GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F7105015091,BAKED CASHEW PUDINA 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F6717010091,ROLL POLE WAFERS RED VELVET 100GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F6719010091,ROLL POLE WAFERS STRAWBERRY 100GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F6720010091,ROLE POLE WAFERS CHOCO DROLL 100GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71040110,ROASTED SPANISH CORN NUT PERI PERI 110 G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8219015091,PEELOZ CHOCO BLOCK 150GMS,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F0874020091,CHILLI CHATAK LACHHA 200 GM*9.00,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000124,KIDS KIDDY -PACK OF NINE,4
+68B,M/S HALDIRAM SNACKS PVT.LTD,Active,F0748020091,CHANA NUT 200 GM*16,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F1909020091,GUJRATI MIXTURE (200 G),4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F7184015091,BAKED CASHEW CHEDDAR CHEESE 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71060110,ROASTED SPANISH CORN NUT CHEESE 110 G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F7107015091,BAKED CASHEW TANDOORI BARBEQUE 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71010110,ROASTED SPANISH CORN HIMALAYAN SALT 110G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F55430300,ASSORTED TOFFEE 300GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000453,MASALA CHAI ASSAM ORIGIN 75 G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000450,SAFFRON BLISTER 1G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8217020091,MADRASI MIXTURE (SEC- B) 200GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8212020091,KAJU PAKODA 200GMS,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0916015091,BANANA CHIPS (YELLOW) 150 GM,4
+63B,M/S HALDIRAM SNACKS PVT.LTD,Active,F0481025091,BHELPURI WITH CHUTNEY 250 GM,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F3151008091,MEXILLA NACHO CHEESE 80 GMS,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F3154008091,MEXILLA SWEET THAI CHILLI 80 GMS,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F4981042591,VERMICELLI 425 GM,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F4066040091,Punjabi Papad 400 Gms*16,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F6728010091,ROLL POLE VANILLA 100G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000101,SAFFRON BLISTER,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8239050091,Premium Tea 500GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8240005091,HERBAL GREEN TEA 50GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,40000454,WHITE ROSE TEA DARJEELING ORIGIN 25 G,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F37150400,PATISA 400 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F8209015091,Gur Chana 150GM,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71030110,ROASTED SPANISH CORN INDIAN MASALA 110 G,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F3715080091,PATISA 800 GM,4
+N155 /N65E,M/S HALDIRAM SNACKS PVT.LTD,Active,F1525030091,RTE PUNJABI SARSON DA SAAG,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F1647014091,Farali Chevdo 140 Gm*12.60,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F0700020091,CHAKOLI (200 G),4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F0886000591R,CHIPS CLASSIC SALTED 13 GM,4
+N63A,HALDIRAM SNACKS PVT LTD-SEC63,Active,F347802000391,NIMBU MASALA (200+10)=210 GM *13.44,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71090150,PAN BERRIES WITH FRUITS 150G,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F71080150,NUTS WITH SEEDS & BERRIES 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F7102015091,BAKED CASHEW HOT PEPPER 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F3142015091,MEWA MIXTURE 150 GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8211015091,BANANA CHIPS 150GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8214015091,ANDHRA MURUKKU 150GMS,4
+GTK1,HALDIRAM MARKETING PVT LTD,Active,F8213015091,OKRA CHIPS 150GMS,4
+68A,M/S HALDIRAM SNACKS PVT.LTD,Active,F0089015091,ALOO MIXTURE FALAHARI MEETHA 150 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F2872006591,MAKHANA SALT N BUTTER 65GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F1036006591,CHUNKI CHATPAT MAKHANA 65GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F3196006591,MINT MAKHANA 65GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F3547006591,SPICY ORGANO MAKHANA 65GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F5236006591,MAKHANA SALT N PEPPER 65GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F6917015091,PERI PERI JALAPENO BAKED 150 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F6920008591,CHEESE TWIST MATHI 85 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F6928024091,GUR BAKED MATHI 240 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F6915018091,BASIL PESTO CHEESE BAKED MATHI 180 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F5762015091,JALAPENO SMOKED CHEESE BAKE MATHI 150 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F6677018091,PERI PERI BAKED MATHI 180 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F0196014091,ASSORTED NANKHATAI 140 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F5763010091,HARA MOONG DAL 100 GM,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F8227080091,PUNJABI MIXTURE,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F8226080091,MUMBAIYA MIXTURE,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F8225080091,KANPURI MIXTUR,4
+MTHB,HALDIRAM MARKETING PVT LTD,Active,F8232080091,ANDHRA MIXTURE,4
+</script>
 <script type="text/plain" id="sample-data">Purchasing Document,Document Date,Supplier/Supplying Plant,Item,Material,Short Text,Plant,Currency,Order Quantity,Order Unit,Net Price,Net Order Value,Total open value,Tax Code,Still to be delivered (qty),Purchasing Group,Release indicator,Price unit
 1100229128,2026-10-23,102480     Ram Avtar Coal Supplier,10,70010517,WOOD CHARCOAL,HRZP,INR,1500.0,KG,36.5,54750.0,0,V0,0.0,EMC,,1
 1100229398,2026-10-26,102480     Ram Avtar Coal Supplier,10,70010517,WOOD CHARCOAL,HRZP,INR,1500.0,KG,36.5,54750.0,0,V0,0.0,EMC,,1
@@ -2244,19 +3088,21 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
   const COLS = [
     ['Purchasing Document', ['po number', 'po', 'purchase order', 'purch.doc.', 'purchasing doc.']],
     ['Document Date', ['doc. date', 'po date', 'date']],
+    ['Order Quantity', ['po quantity', 'quantity', 'qty']],
+    ['Net Order Value', ['net value', 'po value', 'order value']]
+  ];
+  const OPT = [
     ['Supplier/Supplying Plant', ['supplier', 'vendor', 'supplying plant', 'supplier/supplying plant ']],
     ['Item', ['po item', 'line item']],
     ['Material', ['material number', 'material code']],
     ['Short Text', ['material description', 'description', 'short text ']],
-    ['Order Quantity', ['po quantity', 'quantity', 'qty']],
     ['Order Unit', ['oun', 'uom', 'unit']],
     ['Net Price', ['price', 'net price ']],
-    ['Net Order Value', ['net value', 'po value', 'order value']],
     ['Still to be delivered (qty)', ['still to be delivered', 'open quantity', 'open qty', 'pending qty']],
     ['Purchasing Group', ['pgr', 'purch. group']],
-    ['Price unit', ['per', 'price unit ']]
+    ['Price unit', ['per', 'price unit ']],
+    ['Tax Code', ['tax', 'tx']], ['Release indicator', ['release ind.', 'rel. ind.']], ['Plant', ['plnt']]
   ];
-  const OPT = [['Tax Code', ['tax', 'tx']], ['Release indicator', ['release ind.', 'rel. ind.']], ['Plant', ['plnt']]];
   const norm = (s) => String(s == null ? '' : s).replace(/\u00a0/g, ' ').trim().toLowerCase().replace(/\s+/g, ' ');
   const pad = (n) => String(n).padStart(2, '0');
   function toISO(v) {
@@ -2288,7 +3134,8 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
     const map = {}, missing = [];
     COLS.forEach(([n, a]) => { const h = findCol(headers, n, a); if (h) map[n] = h; else missing.push(n); });
     OPT.forEach(([n, a]) => { const h = findCol(headers, n, a); if (h) map[n] = h; });
-    if (missing.length) return { error: 'These columns are missing: ' + missing.join(', ') + '.', found: headers };
+    if (missing.length) return { error: 'These required columns are missing: ' + missing.join(', ') + '.', found: headers };
+    const absent = OPT.map((c) => c[0]).filter((n) => !map[n]);
     const NUMS = ['Order Quantity', 'Net Price', 'Net Order Value', 'Still to be delivered (qty)', 'Price unit'];
     const rows = [];
     objs.forEach((o) => {
@@ -2302,6 +3149,7 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
         else v = String(v == null ? '' : v).replace(/\u00a0/g, ' ').trim();
         r[n] = v;
       });
+      absent.forEach((n) => { r[n] = NUMS.includes(n) ? 0 : ''; });
       r['Purchasing Document'] = doc.replace(/\.0+$/, '');
       r['Item'] = String(r['Item']).replace(/\.0+$/, '');
       r['Material'] = String(r['Material']).replace(/\.0+$/, '');
@@ -2309,7 +3157,49 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
       if (r['Document Date']) rows.push(r);
     });
     if (!rows.length) return { error: 'No rows had both a PO number and a readable document date.' };
-    return { rows, skipped: objs.length - rows.length };
+    return { rows, skipped: objs.length - rows.length, absent };
+  };
+  window.POUTIL = { toISO, toNum, norm };
+  const hasAll = (hs, names) => names.every((n) => hs.some((h) => norm(h) === n));
+  const headersOf = (objs) => Object.keys(objs.reduce((a, r) => Object.assign(a, r), {}));
+  function grnFrom(objs) {
+    const hs = headersOf(objs);
+    if (!hasAll(hs, ['purchase order', 'material', 'qty in unit of entry', 'posting date'])) return null;
+    const col = (n) => hs.find((h) => norm(h) === n);
+    const cP = col('purchase order'), cM = col('material'), cQ = col('qty in unit of entry'), cD = col('posting date');
+    const txt = (v) => String(v == null ? '' : v).replace(/ /g, ' ').trim().replace(/\.0+$/, '');
+    const rows = [];
+    objs.forEach((o) => { const po = txt(o[cP]); if (po) rows.push({ po, mat: txt(o[cM]), qty: toNum(o[cQ]), date: toISO(o[cD]) }); });
+    return rows;
+  }
+  function ltFrom(objs) {
+    const hs = headersOf(objs);
+    if (!hasAll(hs, ['vendor name', 'lead time (days)'])) return null;
+    if (hs.some((h) => ['po no', 'due date', 'order qty', 'purchasing document'].includes(norm(h)))) return null;   // a report sheet, not the master
+    const col = (n) => hs.find((h) => norm(h) === n);
+    const cN = col('vendor name'), cD = col('lead time (days)');
+    return objs.filter((o) => String(o[cN] == null ? '' : o[cN]).trim()).map((o) => ({ 'Vendor Name': String(o[cN]), 'Lead Time (Days)': o[cD] }));
+  }
+  // Reads several files at once and sorts each sheet into PO, GRN or lead time master by its headers
+  window.POREADALL = function (files) {
+    return Promise.all(Array.from(files).map((f) => f.arrayBuffer().then((buf) => ({ f, wb: XLSX.read(buf, { type: 'array', cellDates: false }) }))))
+      .then((list) => {
+        const out = { po: null, grn: null, lt: null, poError: null, headers: null };
+        list.forEach(({ f, wb }) => wb.SheetNames.forEach((sn) => {
+          const objs = XLSX.utils.sheet_to_json(wb.Sheets[sn], { defval: '', raw: true });
+          if (!objs.length) return;
+          if (!out.headers) out.headers = headersOf(objs);
+          const label = wb.SheetNames.length > 1 ? `${f.name} › ${sn}` : f.name;
+          const g = grnFrom(objs);
+          if (g) { if (!out.grn || g.length > out.grn.rows.length) out.grn = { rows: g, label }; return; }
+          const t = ltFrom(objs);
+          if (t) { if (!out.lt || t.length > out.lt.rows.length) out.lt = { rows: t, label }; return; }
+          const res = window.POLOAD(objs);
+          if (res.rows) { if (!out.po || res.rows.length > out.po.rows.length) out.po = Object.assign(res, { label }); }
+          else if (!out.poError) out.poError = res;
+        }));
+        return out;
+      });
   };
   window.POREADFILE = function (file) {
     return file.arrayBuffer().then((buf) => {
@@ -2334,34 +3224,41 @@ body.dragging #app{outline:3px solid #4ea6d8;outline-offset:4px}
   const num = (x) => (x == null || x === '' ? 0 : +x);
   const parseD = d3.utcParse('%Y-%m-%d');
   const fW = d3.utcFormat('%Y-%m-%d');
-  let cache = { src: null, rows: null };
+  let cache = { src: null, rows: null, gv: -1, on: null };
   function prep(data) {
-    if (cache.src === data) return cache.rows;
-    const rows = data.map((r) => {
+    const on = window.POGRNON ? window.POGRNON() : false, gv = window.POGRNV || 0;
+    if (cache.src === data && cache.gv === gv && cache.on === on) return cache.rows;
+    const G = on ? window.GRNALLOC(data, window.POGRN) : null;
+    const rows = data.map((r, i) => {
       const doc = String(r['Purchasing Document']);
       const ser = doc.slice(0, 2);
       const sup = String(r['Supplier/Supplying Plant'] || '').trim();
       const m = sup.match(/^(\S+)\s+(.*)$/);
       const supName = m ? m[2].trim() : sup;
       const mat = String(r['Material']);
-      const qty = num(r['Order Quantity']), still = num(r['Still to be delivered (qty)']);
+      const qty = num(r['Order Quantity']), rec = G ? G.L[i] : null;
+      // With GRN: open only if nothing received; short orders are closed and their shortfall kept apart
+      const still = G ? (qty > 0 && rec <= 0 ? qty : 0) : num(r['Still to be delivered (qty)']);
       const price = num(r['Net Price']), pu = num(r['Price unit']) || 1, val = num(r['Net Order Value']);
+      const up = qty ? val / qty : price / pu;
       const date = parseD(String(r['Document Date']).slice(0, 10));
-      const status = qty < 0 ? 'Return' : still <= 0 ? 'Fully received' : still >= qty ? 'Not started' : 'Partly received';
+      const status = G ? (qty < 0 ? 'Return' : rec <= 0 ? 'Not received' : rec < qty ? 'Short order' : 'Fully received')
+        : (qty < 0 ? 'Return' : still <= 0 ? 'Fully received' : still >= qty ? 'Not started' : 'Partly received');
+      const short = G && status === 'Short order' ? qty - rec : 0;
       return {
         raw: r, doc, item: String(r['Item']), ser, dtype: DT[ser] || ('Series ' + ser), sup, supCode: m ? m[1] : sup, supName,
         internal: (ser === '61' || ser === '71' || /HALDIRAM/i.test(supName)) ? 'Group / internal' : 'External',
         mat, text: String(r['Short Text'] || '').trim(), cat: CAT[mat[0]] || 'Other',
-        qty, still, price, pu, val, ov: still * price / pu, unit: String(r['Order Unit'] || ''),
+        qty, still, rec, short, sv: short * up, rv: G ? (qty > 0 ? rec * up : 0) : val - still * up, price, pu, val, up, ov: still * up, unit: String(r['Order Unit'] || ''),
         tax: r['Tax Code'] ? String(r['Tax Code']) : '(blank)', grp: String(r['Purchasing Group'] || ''),
         rel: r['Release indicator'] ? String(r['Release indicator']) : '(none)', date, iso: date ? fW(date) : '',
         wk: date ? fW(d3.utcMonday.floor(date)) : '', dow: date ? d3.utcFormat('%a')(date) : '', status,
-        fill: qty > 0 ? 1 - still / qty : null
+        fill: qty > 0 ? (G ? rec / qty : 1 - still / qty) : null
       };
     });
     const asOf = d3.max(rows, (r) => r.date);
     rows.forEach((r) => { r.age = r.date ? Math.round((asOf - r.date) / 864e5) : 0; r.ageB = r.age <= 7 ? '0–7 days' : r.age <= 15 ? '8–15 days' : r.age <= 30 ? '16–30 days' : '31+ days'; });
-    cache = { src: data, rows };
+    cache = { src: data, rows, gv, on };
     return rows;
   }
   window.POPREP = prep;
@@ -2389,7 +3286,8 @@ dash.calc('kpi', {
       lines: R.length, pos: new Set(R.map((r) => r.doc)).size, suppliers: new Set(R.map((r) => r.sup)).size,
       materials: new Set(R.map((r) => r.mat)).size, open_lines: openRows.length,
       recd_pct: pos.length ? Math.round(pos.filter((r) => r.still <= 0).length / pos.length * 1000) / 10 : 0,
-      returns_l: L(-d3.sum(R.filter((r) => r.qty < 0), (r) => r.val)), top_open_sup: top ? top[0] : 'no supplier'
+      returns_l: L(-d3.sum(R.filter((r) => r.qty < 0), (r) => r.val)), top_open_sup: top ? top[0] : 'no supplier',
+      short_lines: R.filter((r) => r.short > 0).length, short_l: L(d3.sum(R, (r) => r.sv))
     }];
   }
 });
@@ -2416,7 +3314,7 @@ dash.calc('mat_sum', {
     return d3.rollups(R, (g) => ({ material: g[0].mat, text: g[0].text, category: g[0].cat, lines: g.length,
       pos: new Set(g.map((r) => r.doc)).size, suppliers: new Set(g.map((r) => r.sup)).size,
       ordered_l: L(d3.sum(g, (r) => r.val)), open_l: L(d3.sum(g, (r) => r.ov)),
-      min_price: d3.min(g, (r) => r.price), max_price: d3.max(g, (r) => r.price) }), (r) => r.mat)
+      min_price: Math.round(d3.min(g, (r) => r.up) * 100) / 100, max_price: Math.round(d3.max(g, (r) => r.up) * 100) / 100 }), (r) => r.mat)
       .map((d) => d[1]).sort((a, b) => b.ordered_l - a.ordered_l);
   }
 });
@@ -2426,6 +3324,7 @@ const F = {
   v: (v) => { const a = Math.abs(v); return a >= 1e7 ? '₹' + (v / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? '₹' + (v / 1e5).toFixed(1) + ' L' : a >= 1e3 ? '₹' + (v / 1e3).toFixed(1) + 'K' : '₹' + Math.round(v); },
   n: (v) => Math.round(v).toLocaleString('en-IN'),
   d1: (v) => (Math.round(v * 10) / 10).toLocaleString('en-IN'),
+  d2: (v) => (Math.round(v * 100) / 100).toLocaleString('en-IN'),
   p: (v) => (v * 100).toFixed(1) + '%',
   q: (v) => Math.abs(v) >= 1e5 ? (v / 1e5).toFixed(1) + ' L' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(1) + 'K' : (Math.round(v * 10) / 10) + '',
   wk: (iso) => 'Wk ' + d3.utcFormat('%d %b')(d3.utcParse('%Y-%m-%d')(iso)),
@@ -2439,7 +3338,7 @@ const uniq = (R, kf, uf) => d3.rollups(R, (g) => new Set(g.map(uf)).size, kf).ma
 const POS = (R) => R.filter((r) => r.qty > 0);
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const AGE = ['0–7 days', '8–15 days', '16–30 days', '31+ days'];
-const STAT = ['Fully received', 'Partly received', 'Not started', 'Return'];
+const STATS = () => (window.POGRNON && window.POGRNON() ? ['Fully received', 'Short order', 'Not received', 'Return'] : ['Fully received', 'Partly received', 'Not started', 'Return']);
 const sorted = (arr) => Array.from(new Set(arr)).sort();
 const setP = (o) => dash.setParams(o);
 
@@ -2679,9 +3578,6 @@ function pareto(el, data, o = {}) {
   svg.append('text').attr('class', 'po-axlab').attr('x', left + 4).attr('y', h - 8).text(`${n80} of ${data.length} ${o.what || 'items'} make up 80% of value`);
 }
 
-function bands(R, f, edges, labels) {
-  return labels.map((l, i) => ({ k: l, R: R.filter((r) => { const v = f(r); return v >= edges[i] && v < edges[i + 1]; }) }));
-}
 function hist(el, vals, thresholds, labs, o = {}) {
   const data = labs.map((l, i) => ({ k: l, v: vals.filter((v) => v >= thresholds[i] && v < thresholds[i + 1]).length }));
   vbar(el, data, Object.assign({ fmt: F.n }, o));
@@ -2714,11 +3610,9 @@ function F_SEL(name, param, label, opts) {
     sel.onchange = () => setP({ [param]: sel.value || null });
   });
 }
-F_SEL('f_dtype', 'dtype', 'All document types', (A) => sorted(A.map((r) => r.dtype)).map((v) => ({ v, t: v })));
-F_SEL('f_grp', 'grp', 'All purchasing groups', (A) => sorted(A.map((r) => r.grp)).map((v) => ({ v, t: v })));
 F_SEL('f_sup', 'sup', 'All suppliers', (A) => sorted(A.map((r) => r.sup)).map((v) => ({ v, t: v.replace(/\s+/g, ' ') })));
 F_SEL('f_cat', 'cat', 'All categories', (A) => sorted(A.map((r) => r.cat)).map((v) => ({ v, t: v })));
-F_SEL('f_status', 'status', 'All delivery statuses', () => STAT.map((v) => ({ v, t: v })));
+F_SEL('f_status', 'status', 'All delivery statuses', () => STATS().map((v) => ({ v, t: v })));
 F_SEL('f_unit', 'unit', 'All order units', (A) => sorted(A.map((r) => r.unit)).map((v) => ({ v, t: v })));
 F_SEL('f_wk', 'wk', 'All weeks', (A) => sorted(A.map((r) => r.wk)).map((v) => ({ v, t: 'Week of ' + F.day(v) })));
 
@@ -2737,55 +3631,42 @@ K('k_pos', 'pos', KN); K('k_sup', 'suppliers', KN); K('k_mat', 'materials', KN);
 K('k_recd', 'recd_pct', KP); K('k_ret', 'returns_l', KL);
 K('s_ordered', 'ordered_l', KL); K('s_open', 'open_l', KL); K('s_pct', 'open_pct', KP); K('s_lines', 'open_lines', KN);
 K('s_top', 'top_open_sup', (v) => String(v));
+K('k_shortl', 'short_lines', KN); K('k_short', 'short_l', KL); K('s_short', 'short_l', KL); K('s_shortl', 'short_lines', KN);
 
 /* Time 19–32 */
 D('c19', (el, R) => { const g = roll(R, (r) => r.iso); const xs = sorted(g.map((d) => d.k)); const m = new Map(g.map((d) => [d.k, d.v])); line(el, xs, [{ name: 'Value', vals: xs.map((k) => m.get(k)) }], { lab: F.day }); });
 D('c20', (el, R) => { const g = cnt(R, (r) => r.iso).sort((a, b) => d3.ascending(a.k, b.k)); vbar(el, g, { fmt: F.n, lab: F.day }); });
 D('c21', (el, R) => vbar(el, roll(R, (r) => r.wk).sort((a, b) => d3.ascending(a.k, b.k)), { lab: F.wk }));
-D('c22', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)); stacked(el, xs, ['Received', 'Still open'], (k, n) => d3.sum(P.filter((r) => r.wk === k), (r) => (n === 'Still open' ? r.ov : r.val - r.ov)), { lab: F.wk }); });
+D('c22', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)); stacked(el, xs, (window.POGRNON() ? ['Received', 'Short', 'Still open'] : ['Received', 'Still open']), (k, n) => d3.sum(P.filter((r) => r.wk === k), (r) => (n === 'Still open' ? r.ov : n === 'Short' ? r.sv : r.rv)), { lab: F.wk }); });
 D('c23', (el, R) => { const g = roll(R, (r) => r.iso); const xs = sorted(g.map((d) => d.k)); const m = new Map(g.map((d) => [d.k, d.v])); let a = 0; line(el, xs, [{ name: 'Cumulative', vals: xs.map((k) => (a += m.get(k))) }], { lab: F.day, area: true }); });
 D('c24', (el, R) => { const m = new Map(roll(R, (r) => r.dow).map((d) => [d.k, d.v])); vbar(el, DOW.map((k) => ({ k, v: m.get(k) || 0 }))); });
 D('c25', (el, R) => { const m = new Map(cnt(R, (r) => r.dow).map((d) => [d.k, d.v])); vbar(el, DOW.map((k) => ({ k, v: m.get(k) || 0 })), { fmt: F.n }); });
 D('c26', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)), ns = sorted(P.map((r) => r.dtype)); stacked(el, xs, ns, (k, n) => d3.sum(P, (r) => (r.wk === k && r.dtype === n ? r.val : 0)), { lab: F.wk }); });
-D('c27', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)), ns = sorted(P.map((r) => r.grp)); stacked(el, xs, ns, (k, n) => d3.sum(P, (r) => (r.wk === k && r.grp === n ? r.val : 0)), { lab: F.wk }); });
-D('c28', (el, R) => { const xs = sorted(R.map((r) => r.wk)); line(el, xs, [{ name: 'Suppliers', vals: xs.map((k) => new Set(R.filter((r) => r.wk === k).map((r) => r.sup)).size) }], { lab: F.wk, fmt: F.n }); });
-D('c29', (el, R) => { const xs = sorted(R.map((r) => r.wk)); line(el, xs, [{ name: 'POs', vals: xs.map((k) => new Set(R.filter((r) => r.wk === k).map((r) => r.doc)).size) }], { lab: F.wk, fmt: F.n }); });
 D('c30', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)); line(el, xs, [{ name: 'Avg', vals: xs.map((k) => d3.mean(P.filter((r) => r.wk === k), (r) => r.val)) }], { lab: F.wk }); });
-D('c31', (el, R) => { const P = POS(R); heat(el, sorted(P.map((r) => r.wk)), DOW, (w, d) => d3.sum(P, (r) => (r.wk === w && r.dow === d ? r.val : 0)), { rlab: F.wk }); });
 D('c32', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.wk)), ns = sorted(P.map((r) => r.cat)); stacked(el, xs, ns, (k, n) => d3.sum(P, (r) => (r.wk === k && r.cat === n ? r.val : 0)), { lab: F.wk }); });
 
 /* Doc types & groups 33–43 */
-D('c33', (el, R) => donut(el, roll(POS(R), (r) => r.dtype), { click: (d) => setP({ dtype: d.k }) }));
-D('c34', (el, R) => hbar(el, cnt(R, (r) => r.dtype), { fmt: F.n, click: (d) => setP({ dtype: d.k }) }));
-D('c35', (el, R) => hbar(el, roll(R, (r) => r.dtype, (r) => r.ov), { click: (d) => setP({ dtype: d.k }) }));
-D('c36', (el, R) => hbar(el, d3.rollups(R, (g) => g.length / new Set(g.map((r) => r.doc)).size, (r) => r.dtype).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v), { fmt: F.d1 }));
-D('c37', (el, R) => hbar(el, d3.rollups(R, (g) => d3.sum(g, (r) => r.val) / new Set(g.map((r) => r.doc)).size, (r) => r.dtype).map(([k, v]) => ({ k, v })).sort((a, b) => b.v - a.v)));
-D('c38', (el, R) => donut(el, roll(POS(R), (r) => r.grp), { click: (d) => setP({ grp: d.k }) }));
-D('c39', (el, R) => hbar(el, roll(R, (r) => r.grp, (r) => r.ov), { click: (d) => setP({ grp: d.k }) }));
+D('c33', (el, R) => donut(el, roll(POS(R), (r) => r.dtype)));
+D('c34', (el, R) => hbar(el, cnt(R, (r) => r.dtype), { fmt: F.n }));
+D('c35', (el, R) => hbar(el, roll(R, (r) => r.dtype, (r) => r.ov)));
 D('c40', (el, R) => vbar(el, uniq(R, (r) => r.grp, (r) => r.sup), { fmt: F.n }));
-D('c41', (el, R) => vbar(el, uniq(R, (r) => r.grp, (r) => r.mat), { fmt: F.n }));
 D('c42', (el, R) => { const P = POS(R); heat(el, sorted(P.map((r) => r.grp)), sorted(P.map((r) => r.dtype)), (g, t) => d3.sum(P, (r) => (r.grp === g && r.dtype === t ? r.val : 0))); });
-D('c43', (el, R) => { const xs = sorted(R.map((r) => r.grp)); stacked(el, xs, STAT, (k, n) => R.filter((r) => r.grp === k && r.status === n).length, { fmt: F.n, pct: true }); });
 
 /* Suppliers 44–58 */
 const supClick = (d) => setP({ sup: d.sup || d.k });
 const supRoll = (R, vf) => d3.rollups(R, (g) => d3.sum(g, vf), (r) => r.sup).map(([k, v]) => ({ k: k.replace(/\s+/g, ' '), sup: k, v })).sort((a, b) => b.v - a.v);
 D('c44', (el, R) => hbar(el, supRoll(R, (r) => r.val), { click: supClick }));
 D('c45', (el, R) => hbar(el, supRoll(R, (r) => r.ov).filter((d) => d.v > 0), { click: supClick }));
-D('c46', (el, R) => hbar(el, supRoll(R, () => 1), { fmt: F.n, click: supClick }));
 D('c47', (el, R) => pareto(el, roll(POS(R), (r) => r.supName), { what: 'suppliers' }));
 D('c48', (el, R) => donut(el, roll(POS(R), (r) => r.internal)));
 D('c49', (el, R) => hbar(el, d3.rollups(R, (g) => ({ n: g.length, o: d3.sum(g, (r) => r.val), op: d3.sum(g, (r) => r.ov) }), (r) => r.sup)
   .filter(([, s]) => s.n >= 10 && s.o > 0).map(([k, s]) => ({ k: k.replace(/\s+/g, ' '), sup: k, v: s.op / s.o, t: `${F.v(s.op)} open of ${F.v(s.o)}` })).sort((a, b) => b.v - a.v), { fmt: F.p, axis: d3.format('.0%'), click: supClick }));
 D('c50', (el, R) => hbar(el, d3.rollups(R, (g) => [g.length, g.filter((r) => r.still > 0).length], (r) => r.sup)
   .filter(([, s]) => s[0] >= 10).map(([k, s]) => ({ k: k.replace(/\s+/g, ' '), sup: k, v: s[1] / s[0], t: `${s[1]} of ${s[0]} lines open` })).sort((a, b) => b.v - a.v), { fmt: F.p, axis: d3.format('.0%'), click: supClick }));
-D('c51', (el, R) => { const s = d3.rollups(R, (g) => [d3.sum(g, (r) => r.val), d3.sum(g, (r) => r.ov), g[0].internal], (r) => r.supName); scatter(el, s.map(([k, v]) => ({ label: k, x: v[0], y: v[1], c: v[2] === 'External' ? 0 : 1 })), { xlog: true, xl: 'Ordered value (log)', yl: 'Open value', legend: ['External', 'Group / internal'] }); });
-D('c52', (el, R) => { const s = d3.rollups(R, (g) => [g.length, d3.sum(g, (r) => r.val), g[0].internal], (r) => r.supName); scatter(el, s.map(([k, v]) => ({ label: k, x: v[0], y: v[1], c: v[2] === 'External' ? 0 : 1 })), { xlog: true, ylog: true, xf: F.n, xl: 'PO lines (log)', yl: 'Ordered value (log)', legend: ['External', 'Group / internal'] }); });
 D('c53', (el, R) => hbar(el, uniq(R, (r) => r.supName, (r) => r.mat), { fmt: F.n }));
 D('c54', (el, R) => hbar(el, roll(R.filter((r) => r.qty < 0), (r) => r.supName, (r) => -r.val)));
 D('c55', (el, R) => { const s = d3.rollups(POS(R), (g) => d3.sum(g, (r) => r.val), (r) => r.sup).map((d) => d[1]); hist(el, s, [0, 5e4, 1e5, 5e5, 1e6, 2.5e6, Infinity], ['< ₹50K', '₹50K–1L', '₹1–5L', '₹5–10L', '₹10–25L', '₹25L+']); });
 D('c56', (el, R) => hbar(el, roll(R.filter((r) => r.still > 0 && r.age > 15), (r) => r.supName, (r) => r.ov)));
-D('c57', (el, R) => { const g = d3.rollups(POS(R), (x) => d3.sum(x, (r) => r.val), (r) => r.supName, (r) => r.internal).flatMap(([k, a]) => a.map(([gg, v]) => ({ k, g: gg, v }))); treemap(el, g, ['External', 'Group / internal']); });
 D('c58', (el, R) => { const P = POS(R); const top = roll(P, (r) => r.supName).slice(0, 10).map((d) => d.k); heat(el, top, sorted(P.map((r) => r.wk)), (s, w) => d3.sum(P, (r) => (r.supName === s && r.wk === w ? r.val : 0)), { clab: F.day }); });
 
 /* Materials 60–73 */
@@ -2800,8 +3681,8 @@ D('c66', (el, R) => hbar(el, cnt(R, (r) => r.cat), { fmt: F.n, click: (d) => set
 D('c67', (el, R) => { const P = POS(R); heat(el, sorted(P.map((r) => r.cat)), sorted(P.map((r) => r.grp)), (c, g) => d3.sum(P, (r) => (r.cat === c && r.grp === g ? r.val : 0))); });
 D('c68', (el, R) => { const s = d3.rollups(R, (g) => new Set(g.map((r) => r.sup)).size, (r) => r.mat).map((d) => d[1]); hist(el, s, [1, 2, 3, 4, Infinity], ['1 source', '2 sources', '3 sources', '4+ sources']); });
 D('c69', (el, R) => hbar(el, d3.rollups(R, (g) => new Set(g.map((r) => r.sup)).size, (r) => r.text.toUpperCase()).map(([k, v]) => ({ k, v })).filter((d) => d.v > 1).sort((a, b) => b.v - a.v), { fmt: F.n }));
-D('c70', (el, R) => hbar(el, d3.rollups(POS(R), (g) => ({ n: g.length, pu: new Set(g.map((r) => r.pu)).size, mn: d3.min(g, (r) => r.price), mx: d3.max(g, (r) => r.price), t: g[0].text }), (r) => r.mat)
-  .filter(([, s]) => s.n > 1 && s.pu === 1 && s.mn > 0 && s.mx > s.mn).map(([k, s]) => ({ k: s.t, v: s.mx / s.mn - 1, t: `₹${s.mn} to ₹${s.mx} per price unit` })).sort((a, b) => b.v - a.v), { fmt: F.p, axis: d3.format('.0%') }));
+D('c70', (el, R) => hbar(el, d3.rollups(POS(R), (g) => ({ n: g.length, us: new Set(g.map((r) => r.unit)).size, mn: d3.min(g, (r) => r.up), mx: d3.max(g, (r) => r.up), t: g[0].text, u: g[0].unit }), (r) => r.mat)
+  .filter(([, s]) => s.n > 1 && s.us === 1 && s.mn > 0 && s.mx > s.mn * 1.0001).map(([k, s]) => ({ k: s.t || k, v: s.mx / s.mn - 1, t: `₹${F.d2(s.mn)} to ₹${F.d2(s.mx)} per ${s.u || 'unit'}` })).sort((a, b) => b.v - a.v), { fmt: F.p, axis: d3.format('.0%') }));
 D('c71', (el, R) => { const P = POS(R); const g = d3.rollups(P, (x) => d3.sum(x, (r) => r.val), (r) => r.text, (r) => r.cat).flatMap(([k, a]) => a.map(([gg, v]) => ({ k, g: gg, v }))).sort((a, b) => b.v - a.v).slice(0, 40); treemap(el, g, sorted(g.map((d) => d.g))); });
 D('c72', (el, R) => hbar(el, roll(POS(R).filter((r) => r.unit === 'KG'), (r) => r.text, (r) => r.qty), { fmt: (v) => F.q(v) + ' kg' }));
 D('c73', (el, R) => hbar(el, roll(POS(R).filter((r) => r.unit === 'NOS'), (r) => r.text, (r) => r.qty), { fmt: (v) => F.q(v) + ' pcs' }));
@@ -2809,29 +3690,30 @@ D('c73', (el, R) => hbar(el, roll(POS(R).filter((r) => r.unit === 'NOS'), (r) =>
 /* Value & price 75–86 */
 D('c75', (el, R) => hbar(el, roll(R, (r) => r.unit), { click: (d) => setP({ unit: d.k }) }));
 D('c76', (el, R) => donut(el, cnt(R, (r) => r.unit), { fmt: F.n, click: (d) => setP({ unit: d.k }) }));
-D('c77', (el, R) => hbar(el, roll(R, (r) => r.tax)));
-D('c78', (el, R) => hbar(el, cnt(R.filter((r) => r.tax === '(blank)'), (r) => r.dtype), { fmt: F.n }));
-D('c79', (el, R) => { const g = cnt(R, (r) => String(r.pu)).sort((a, b) => +a.k - +b.k); vbar(el, g.map((d) => ({ k: 'per ' + d.k, v: d.v })), { fmt: F.n }); });
-D('c80', (el, R) => hist(el, R.map((r) => r.price), [0, 1, 10, 50, 100, 500, 1000, 5000, Infinity], ['<₹1', '₹1–10', '₹10–50', '₹50–100', '₹100–500', '₹500–1K', '₹1K–5K', '₹5K+']));
-const VB = [[-Infinity, 0, 1e3, 5e3, 2.5e4, 1e5, 5e5, Infinity], ['Returns', '< ₹1K', '₹1K–5K', '₹5K–25K', '₹25K–1L', '₹1L–5L', '₹5L+']];
-D('c81', (el, R) => { const v = POS(R).map((r) => Math.log10(Math.max(1, r.val))); const b = d3.bin().thresholds(d3.range(0, 7.01, 0.25))(v); vbar(el, b.map((x) => ({ k: x.x0, v: x.length, t: `₹${F.q(10 ** x.x0)} to ₹${F.q(10 ** x.x1)}` })), { fmt: F.n, lab: (k) => '₹' + F.q(10 ** k) }); });
-D('c82', (el, R) => vbar(el, bands(R, (r) => r.val, VB[0], VB[1]).map((b) => ({ k: b.k, v: b.R.length })), { fmt: F.n }));
-D('c83', (el, R) => vbar(el, bands(R, (r) => r.val, VB[0], VB[1]).map((b) => ({ k: b.k, v: d3.sum(b.R, (r) => r.val) }))));
-D('c84', (el, R) => { const p = d3.rollups(R, (g) => d3.sum(g, (r) => r.val), (r) => r.doc).map((d) => d[1]); hist(el, p, VB[0], VB[1].map((l) => l.replace('Returns', 'Net return'))); });
+D('c80', (el, R) => hist(el, R.map((r) => r.up), [0, 1, 10, 50, 100, 500, 1000, 5000, Infinity], ['<₹1', '₹1–10', '₹10–50', '₹50–100', '₹100–500', '₹500–1K', '₹1K–5K', '₹5K+']));
 D('c85', (el, R) => { const p = d3.rollups(R, (g) => g.length, (r) => r.doc).map((d) => d[1]); hist(el, p, [1, 2, 3, 6, 11, 26, 51, Infinity], ['1', '2', '3–5', '6–10', '11–25', '26–50', '51+']); });
-D('c86', (el, R) => scatter(el, POS(R).map((r) => ({ label: r.text, x: r.qty, y: r.price / r.pu, c: 0 })), { xlog: true, ylog: true, xf: F.q, yf: (v) => '₹' + F.q(v), xl: 'Order quantity (log)', yl: 'Unit price (log)' }));
+D('c86', (el, R) => scatter(el, POS(R).map((r) => ({ label: r.text || r.mat || r.doc, x: r.qty, y: r.up, c: 0 })), { xlog: true, ylog: true, xf: F.q, yf: (v) => '₹' + F.q(v), xl: 'Order quantity (log)', yl: 'Unit price (log)' }));
 
 /* Delivery 87–97 */
-D('c87', (el, R) => donut(el, STAT.map((k) => ({ k, v: R.filter((r) => r.status === k).length })), { fmt: F.n, click: (d) => setP({ status: d.k }) }));
-D('c88', (el, R) => { const xs = sorted(R.map((r) => r.dtype)); stacked(el, xs, STAT, (k, n) => R.filter((r) => r.dtype === k && r.status === n).length, { fmt: F.n, pct: true }); });
-D('c89', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.cat)); stacked(el, xs, ['Received', 'Still open'], (k, n) => d3.sum(P.filter((r) => r.cat === k), (r) => (n === 'Still open' ? r.ov : r.val - r.ov)), { pct: true }); });
+D('c87', (el, R) => donut(el, STATS().map((k) => ({ k, v: R.filter((r) => r.status === k).length })), { fmt: F.n, click: (d) => setP({ status: d.k }) }));
+D('c88', (el, R) => { const xs = sorted(R.map((r) => r.dtype)); stacked(el, xs, STATS(), (k, n) => R.filter((r) => r.dtype === k && r.status === n).length, { fmt: F.n, pct: true }); });
+D('c89', (el, R) => { const P = POS(R); const xs = sorted(P.map((r) => r.cat)); stacked(el, xs, (window.POGRNON() ? ['Received', 'Short', 'Still open'] : ['Received', 'Still open']), (k, n) => d3.sum(P.filter((r) => r.cat === k), (r) => (n === 'Still open' ? r.ov : n === 'Short' ? r.sv : r.rv)), { pct: true }); });
 D('c90', (el, R) => { const O = R.filter((r) => r.still > 0); vbar(el, AGE.map((k) => ({ k, v: d3.sum(O.filter((r) => r.ageB === k), (r) => r.ov) }))); });
 D('c91', (el, R) => { const O = R.filter((r) => r.still > 0); vbar(el, AGE.map((k) => ({ k, v: O.filter((r) => r.ageB === k).length })), { fmt: F.n }); });
-D('c92', (el, R) => hist(el, R.filter((r) => r.status === 'Partly received').map((r) => r.fill), [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.01], ['0–10%', '10–20%', '20–30%', '30–40%', '40–50%', '50–60%', '60–70%', '70–80%', '80–90%', '90–100%']));
+D('c92', (el, R) => hist(el, R.filter((r) => r.status === 'Partly received' || r.status === 'Short order').map((r) => r.fill), [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1.01], ['0–10%', '10–20%', '20–30%', '30–40%', '40–50%', '50–60%', '60–70%', '70–80%', '80–90%', '90–100%']));
 D('c94', (el, R) => vbar(el, roll(R.filter((r) => r.still > 0), (r) => r.wk, (r) => r.ov).sort((a, b) => d3.ascending(a.k, b.k)), { lab: F.wk }));
 D('c95', (el, R) => { const O = R.filter((r) => r.still > 0); const top = roll(O, (r) => r.supName, (r) => r.ov).slice(0, 10).map((d) => d.k); heat(el, top, AGE, (s, a) => d3.sum(O, (r) => (r.supName === s && r.ageB === a ? r.ov : 0))); });
-D('c96', (el, R) => { const p = d3.rollups(POS(R), (g) => 1 - d3.sum(g, (r) => r.ov) / (d3.sum(g, (r) => r.val) || 1), (r) => r.doc).map((d) => d[1]); hist(el, p, [-1, 0.0001, 0.25, 0.5, 0.75, 0.9999, 2], ['0% received', '1–25%', '25–50%', '50–75%', '75–99%', '100% received']); });
+D('c96', (el, R) => { const p = d3.rollups(POS(R), (g) => d3.sum(g, (r) => r.rv) / (d3.sum(g, (r) => r.val) || 1), (r) => r.doc).map((d) => d[1]); hist(el, p, [-1, 0.0001, 0.25, 0.5, 0.75, 0.9999, 2], ['0% received', '1–25%', '25–50%', '50–75%', '75–99%', '100% received']); });
 D('c97', (el, R) => hbar(el, roll(R, (r) => (r.rel === 'R' ? 'R – released' : r.rel === 'B' ? 'B – blocked' : r.rel)), {}));
+
+/* Short orders 103–104 */
+D('c103', (el, R) => hbar(el, supRoll(R.filter((r) => r.short > 0), (r) => r.sv).map((d) => Object.assign(d, { k: d.k.replace(/^\S+\s+/, '') })), { click: supClick, cut: 26 }));
+dash.draw('t104', (tb) => {
+  const s = dash.data('po'); if (s.status !== 'ok') { tb.replaceChildren(); return; }
+  const O = window.POF(s.data, dash.params()).filter((r) => r.short > 0).sort((a, b) => b.sv - a.sv).slice(0, 300);
+  rowsInto(tb, O, [{ f: (r) => r.doc }, { f: (r) => r.item, need: 'ITEM' }, { f: (r) => r.iso }, { f: (r) => r.supName, need: 'SUP' }, { f: (r) => r.text, need: 'TEXT' },
+    { f: (r) => F.d2(r.qty), num: 1 }, { f: (r) => F.d2(r.rec), num: 1 }, { f: (r) => F.d2(r.short), num: 1 }, { f: (r) => r.unit, need: 'UNIT' }, { f: (r) => F.v(r.sv), num: 1 }, { f: (r) => F.p(r.fill), num: 1 }], lineKey);
+});
 
 /* Returns 98–99 */
 D('c98', (el, R) => hbar(el, roll(R.filter((r) => r.qty < 0), (r) => r.text, (r) => -r.val)));
@@ -2840,6 +3722,7 @@ D('c99', (el, R) => vbar(el, roll(R.filter((r) => r.qty < 0), (r) => r.wk, (r) =
 /* Tables 59, 74, 93, 100 */
 function rowsInto(tb, rows, cells, key) {
   tb.replaceChildren();
+  cells = cells.filter((c) => !c.need || window.POHAS(c.need));
   rows.forEach((r) => {
     const tr = document.createElement('tr');
     if (key) tr.setAttribute('data-key', key(r));
@@ -2851,41 +3734,23 @@ function rowsInto(tb, rows, cells, key) {
 dash.draw('t59', (tb) => {
   const s = dash.data('sup_sum'); if (s.status !== 'ok' || !s.data) { tb.replaceChildren(); return; }
   const f2 = (v) => v.toFixed(2);
-  rowsInto(tb, s.data, [{ f: (r) => r.supplier.replace(/\s+/g, ' ') }, { f: (r) => r.type }, { f: (r) => String(r.lines), num: 1 }, { f: (r) => String(r.pos), num: 1 }, { f: (r) => String(r.materials), num: 1 },
-    { f: (r) => f2(r.ordered_l), num: 1 }, { f: (r) => f2(r.open_l), num: 1 }, { f: (r) => r.open_pct.toFixed(1), num: 1 }, { f: (r) => String(r.open_lines), num: 1 }], (r) => encodeURIComponent(r.supplier));
+  rowsInto(tb, s.data, [{ f: (r) => r.supplier.replace(/\s+/g, ' ') }, { f: (r) => r.type }, { f: (r) => String(r.lines), num: 1 }, { f: (r) => String(r.pos), num: 1 }, { f: (r) => String(r.materials), num: 1, need: 'MAT' },
+    { f: (r) => f2(r.ordered_l), num: 1 }, { f: (r) => f2(r.open_l), num: 1, need: 'STD' }, { f: (r) => r.open_pct.toFixed(1), num: 1, need: 'STD' }, { f: (r) => String(r.open_lines), num: 1, need: 'STD' }], (r) => encodeURIComponent(r.supplier));
 });
 dash.draw('t74', (tb) => {
   const s = dash.data('mat_sum'); if (s.status !== 'ok' || !s.data) { tb.replaceChildren(); return; }
-  rowsInto(tb, s.data.slice(0, 60), [{ f: (r) => r.material }, { f: (r) => r.text }, { f: (r) => r.category }, { f: (r) => String(r.lines), num: 1 }, { f: (r) => String(r.suppliers), num: 1 },
-    { f: (r) => r.ordered_l.toFixed(2), num: 1 }, { f: (r) => r.open_l.toFixed(2), num: 1 }, { f: (r) => String(r.min_price), num: 1 }, { f: (r) => String(r.max_price), num: 1 }], (r) => encodeURIComponent(r.material));
+  rowsInto(tb, s.data.slice(0, 60), [{ f: (r) => r.material }, { f: (r) => r.text, need: 'TEXT' }, { f: (r) => r.category }, { f: (r) => String(r.lines), num: 1 }, { f: (r) => String(r.suppliers), num: 1, need: 'SUP' },
+    { f: (r) => r.ordered_l.toFixed(2), num: 1 }, { f: (r) => r.open_l.toFixed(2), num: 1, need: 'STD' }, { f: (r) => String(r.min_price), num: 1 }, { f: (r) => String(r.max_price), num: 1 }], (r) => encodeURIComponent(r.material));
 });
 const lineKey = (r) => encodeURIComponent(r.doc) + ',' + encodeURIComponent(r.item);
 dash.draw('t93', (tb) => {
   const s = dash.data('po'); if (s.status !== 'ok') { tb.replaceChildren(); return; }
   const O = window.POF(s.data, dash.params()).filter((r) => r.still > 0).sort((a, b) => b.ov - a.ov).slice(0, 20);
-  rowsInto(tb, O, [{ f: (r) => r.doc }, { f: (r) => r.item }, { f: (r) => r.iso }, { f: (r) => r.supName }, { f: (r) => r.text }, { f: (r) => String(r.still), num: 1 }, { f: (r) => r.unit },
+  rowsInto(tb, O, [{ f: (r) => r.doc }, { f: (r) => r.item, need: 'ITEM' }, { f: (r) => r.iso }, { f: (r) => r.supName, need: 'SUP' }, { f: (r) => r.text, need: 'TEXT' }, { f: (r) => String(r.still), num: 1 }, { f: (r) => r.unit, need: 'UNIT' },
     { f: (r) => F.v(r.ov), num: 1 }, { f: (r) => String(r.age), num: 1 }], lineKey);
 });
-window.poTable = window.poTable || { q: '', sort: 'val', dir: -1 };
-dash.draw('t100', (tb) => {
-  const s = dash.data('po'); if (s.status !== 'ok') { tb.replaceChildren(); return; }
-  const st = window.poTable, q = st.q.trim().toLowerCase();
-  let R = window.POF(s.data, dash.params());
-  if (q) R = R.filter((r) => (r.doc + ' ' + r.sup + ' ' + r.text + ' ' + r.mat).toLowerCase().includes(q));
-  R = R.slice().sort((a, b) => st.dir * d3.ascending(a[st.sort], b[st.sort]));
-  window.poTableCount = R.length;
-  rowsInto(tb, R.slice(0, 300), [{ f: (r) => r.doc }, { f: (r) => r.item }, { f: (r) => r.iso }, { f: (r) => r.sup.replace(/\s+/g, ' ') }, { f: (r) => r.mat }, { f: (r) => r.text },
-    { f: (r) => String(r.qty), num: 1 }, { f: (r) => r.unit }, { f: (r) => String(r.val), num: 1 }, { f: (r) => String(r.still), num: 1 }, { f: (r) => F.v(r.ov), num: 1 }, { f: (r) => r.status }, { f: (r) => r.grp }], lineKey);
-});
-dash.draw('t100n', (el) => {
-  const s = dash.data('po'); if (s.status !== 'ok') { el.textContent = '—'; return; }
-  const st = window.poTable, q = st.q.trim().toLowerCase();
-  let n = window.POF(s.data, dash.params());
-  if (q) n = n.filter((r) => (r.doc + ' ' + r.sup + ' ' + r.text + ' ' + r.mat).toLowerCase().includes(q));
-  el.textContent = n.length > 300 ? `Showing 300 of ${n.length.toLocaleString('en-IN')} matching lines` : `${n.length.toLocaleString('en-IN')} matching lines`;
-});
 dash.draw('f_active', (el) => {
-  const p = dash.params(); const on = ['dtype', 'grp', 'sup', 'cat', 'status', 'unit', 'wk'].filter((k) => p[k]);
+  const p = dash.params(); const on = ['sup', 'cat', 'status', 'unit', 'wk'].filter((k) => p[k]);
   el.textContent = on.length ? `${on.length} filter${on.length > 1 ? 's' : ''} on. Every view below reflects them.` : `No filters on — showing all ${dash.rowCount().toLocaleString('en-IN')} lines. Click a bar or slice marked ↗ to filter.`;
 });
 
@@ -2905,14 +3770,7 @@ dash.draw('f_active', (el) => {
   const h = (location.hash || '').slice(1);
   if (h) open(h);
   tabs().forEach((t) => t.addEventListener('click', () => dash.renderAll()));
-  document.querySelectorAll('#po-reset').forEach((b) => b.addEventListener('click', () => { window.poTable.q = ''; document.querySelectorAll('#po-search').forEach((i) => { i.value = ''; }); dash.resetParams(); }));
-  document.querySelectorAll('#po-search').forEach((i) => i.addEventListener('input', () => { window.poTable.q = i.value; dash.draw('t100'); dash.draw('t100n'); }));
-  document.querySelectorAll('#c100 th[data-sort]').forEach((th) => th.addEventListener('click', () => {
-    const k = th.getAttribute('data-sort'); const st = window.poTable;
-    st.dir = st.sort === k ? -st.dir : -1; st.sort = k;
-    document.querySelectorAll('#c100 th[data-sort]').forEach((x) => x.setAttribute('aria-sort', x === th ? (st.dir > 0 ? 'ascending' : 'descending') : 'none'));
-    dash.draw('t100');
-  }));
+  document.querySelectorAll('#po-reset').forEach((b) => b.addEventListener('click', () => dash.resetParams()));
   let was = [];
   window.addEventListener('beforeprint', () => {}, true);
   window.addEventListener('beforeprint', () => { was = []; document.querySelectorAll('.po-sec').forEach((s) => { if (s.hidden) { was.push(s); s.hidden = false; } }); dash.renderAll(true); });
@@ -2921,43 +3779,304 @@ dash.draw('f_active', (el) => {
 
 </script>
 <script>
+/* ===== Vendor Performance (SIFOT): same logic as the Vendor Master SIFOT sheet ===== */
+(function () {
+  const U = window.POUTIL, byId = (id) => document.getElementById(id);
+  const st = { po: null, absent: [], grn: null, grnLabel: '', lt: null, ltLabel: '', thr: 0.8, dlt: 7,
+    f: { store: '', type: '', vendor: '', status: '' }, q: '', rep: null, firstName: new Map() };
+  st.lt = d3.csvParse(byId('lt-data').textContent.trim());
+  st.ltLabel = `built-in Lead Time Master (${st.lt.length} rows, 30 Nov 2026)`;
+  const pISO = d3.utcParse('%Y-%m-%d'), fISO = d3.utcFormat('%Y-%m-%d');
+  const fmtD = (iso) => (iso ? d3.utcFormat('%d-%b-%Y')(pISO(iso)) : '—');
+  const xtrim = (v) => String(v == null ? '' : v).replace(/ +/g, ' ').trim();          // Excel TRIM
+  const KEY = (po, mat) => String(po).trim() + '|' + String(mat).trim().toLowerCase();  // SUMIFS match on PO + Material
+  const x15 = (v) => +(+v).toPrecision(15);   // Excel keeps 15 significant digits
+  const pct = (v) => (v == null || isNaN(v) ? '—' : (v * 100).toFixed(1) + '%');
+  // PO line ↔ GRN: match Purchasing Document + Material to Purchase order + Material.
+  // Received qty = SUM(Qty in unit of entry), filled into repeated PO + Material lines in file order, capped at the order qty.
+  window.GRNALLOC = function (rows, grn) {
+    const sum = new Map(), mx = new Map();
+    grn.forEach((g) => { const k = KEY(g.po, g.mat); sum.set(k, x15((sum.get(k) || 0) + g.qty)); if (g.date && (!mx.has(k) || g.date > mx.get(k))) mx.set(k, g.date); });
+    const used = new Map(), L = [], M = [];
+    rows.forEach((r) => {
+      const k = KEY(String(r['Purchasing Document']), String(r['Material'] || '')), H = U.toNum(r['Order Quantity']);
+      const prev = used.get(k) || 0; used.set(k, x15(prev + H));
+      const l = Math.max(0, Math.min(H, Math.round(x15((sum.get(k) || 0) - prev) * 1e6) / 1e6));   // SAP quantities have ≤ 3 decimals
+      L.push(l); M.push(l === 0 ? '' : (mx.get(k) || ''));
+    });
+    return { L, M };
+  };
+  // GRN rule is on when a GRN dump is loaded and the PO dump has a Material column
+  window.POGRNON = () => !!window.POGRN && !(window.POABSENT || []).includes('Material');
+  const scale = (v) => (v <= 0.5 ? d3.interpolateRgb('#F8696B', '#FFEB84')(Math.max(0, v) / 0.5) : d3.interpolateRgb('#FFEB84', '#63BE7B')((Math.min(1, v) - 0.5) / 0.5));
+
+  // Vendor Report: one row per PO line, columns A–S of the sheet
+  function build() {
+    st.rep = null;
+    if (!st.po || !st.grn) return;
+    const G = window.GRNALLOC(st.po, st.grn);
+    const lt = new Map();   // MATCH(name, LT_Name, 0): first row, case-insensitive
+    st.lt.forEach((r) => { const n = String(r['Vendor Name'] == null ? '' : r['Vendor Name']).toLowerCase(); if (n && !lt.has(n)) lt.set(n, U.toNum(r['Lead Time (Days)'])); });
+    st.rep = st.po.map((r, i) => {
+      const sup = String(r['Supplier/Supplying Plant'] || ''), sp = sup.indexOf(' ');
+      const code = xtrim(sp < 0 ? sup : sup.slice(0, sp)), name = xtrim(sp < 0 ? '' : sup.slice(sp + 1));
+      const po = String(r['Purchasing Document']), mat = String(r['Material'] || ''), H = U.toNum(r['Order Quantity']);
+      const src = lt.has(name.toLowerCase()) ? 'Vendor Name' : 'Default';
+      const J = src === 'Vendor Name' ? lt.get(name.toLowerCase()) : st.dlt;
+      const B = r['Document Date'], d = pISO(B), due = d ? fISO(d3.utcDay.offset(d, Math.floor(J))) : '';
+      const L = G.L[i], M = G.M[i];
+      const O = H <= 0 ? null : x15(L / H);
+      const P = H <= 0 ? 'Return PO' : L === 0 ? 'Delay' : (O >= st.thr || (M && M <= due)) ? 'On Time' : 'Delay';
+      const Q = H <= 0 ? null : P === 'On Time' ? 1 : 0;
+      const R = H <= 0 ? 'Return PO' : O >= 1 ? 'Fully Delivered' : O === 0 ? 'Not Delivered' : 'Short Order';
+      const N = H <= 0 ? H - L : L === 0 ? H : 0, SH = H > 0 && L > 0 && L < H ? x15(H - L) : 0;   // open = nothing received; short = closed with shortfall
+      return { po, date: B, code, name, mat, text: String(r['Short Text'] || ''), unit: String(r['Order Unit'] || ''), H, src, J, due, L, M, N, SH, O, P, Q, R,
+        store: String(r['Plant'] || ''), ext: /^\d+$/.test(code), wk: d ? fISO(d3.utcMonday.floor(d)) : '' };
+    });
+    st.firstName = new Map();
+    st.rep.forEach((x) => { if (!st.firstName.has(x.code)) st.firstName.set(x.code, x.name); });
+  }
+  const pass = (x) => (!st.f.store || x.store === st.f.store) && (!st.f.type || (st.f.type === 'ext') === x.ext) &&
+    (!st.f.vendor || x.code === st.f.vendor) && (!st.f.status || x.P === st.f.status);
+  // Summary sheet: vendors in order of first purchase line (Vendor Seq), averages of their lines, ranked by SIFOT
+  function summary(V) {
+    const seq = new Map();
+    V.forEach((x) => { if (x.H > 0 && !seq.has(x.code)) seq.set(x.code, seq.size + 1); });
+    const g = d3.group(V.filter((x) => x.H > 0), (x) => x.code);
+    const rows = Array.from(seq, ([code, n]) => {
+      const L = g.get(code), inf = d3.mean(L, (x) => x.O), ont = d3.mean(L, (x) => x.Q);
+      return { code, name: st.firstName.get(code), seq: n, lines: L.length, delays: L.filter((x) => x.P === 'Delay').length, inf, ont, sifot: inf * ont, score: inf * ont - n / 1e6 };
+    });
+    rows.sort((a, b) => b.score - a.score);
+    rows.forEach((r, i) => { r.rank = i + 1; });
+    return rows;
+  }
+  const visible = () => !byId('vp').hidden;
+  function setF(o) { Object.assign(st.f, o); render(); }
+  function fill(sel, opts, val) { sel.replaceChildren(...opts.map(([v, t]) => new Option(t, v))); sel.value = val || ''; }
+  function td(tr, text, num, style) { const c = document.createElement('td'); c.textContent = text; if (num) c.className = 'po-num'; if (style) c.style.cssText = style; tr.appendChild(c); }
+  function emptyRow(tb, n, msg) { const tr = document.createElement('tr'); const c = document.createElement('td'); c.colSpan = n; c.textContent = msg; tr.appendChild(c); tb.appendChild(tr); }
+  const ST_STYLE = { 'On Time': 'background:#C6EFCE;color:#006100', Delay: 'background:#FFC7CE;color:#9C0006', 'Return PO': 'color:#808080' };
+  const RM_STYLE = { 'Fully Delivered': 'color:#006100', 'Short Order': 'color:#9C5700', 'Not Delivered': 'color:#9C0006', 'Return PO': 'color:#808080' };
+  const num = (v) => (Math.round(v * 1000) / 1000).toLocaleString('en-IN');
+
+  function render() {
+    if (!visible()) return;
+    const need = byId('vp-need'), body = byId('vp-body');
+    const lack = [];
+    if (!st.po) lack.push('the PO dump');
+    if (!st.grn) lack.push('the GRN dump');
+    const colLack = st.po ? ['Supplier/Supplying Plant', 'Material'].filter((c) => st.absent.includes(c)) : [];
+    byId('vp-ltsrc').textContent = st.ltLabel;
+    if (lack.length || colLack.length) {
+      need.hidden = false; body.hidden = true;
+      need.querySelector('.msg').textContent = lack.length ? `⚠ Upload ${lack.join(' and ')} to see vendor performance.` : `⚠ The PO dump has no ${colLack.join(' or ')} column, so vendor performance cannot be worked out.`;
+      need.querySelector('.found').textContent = 'Use the “1. Upload PO” and “2. Upload GRN” buttons at the top.';
+      byId('vp-period').textContent = st.grn ? `GRN data till: ${fmtD(d3.max(st.grn, (g) => g.date))}` : '—';
+      return;
+    }
+    need.hidden = true; body.hidden = false;
+    const ALL = st.rep, V = ALL.filter(pass), S = summary(V), POSV = V.filter((x) => x.H > 0);
+    byId('vp-period').textContent = `GRN data till: ${fmtD(d3.max(st.grn, (g) => g.date))}   |   PO data from: ${fmtD(d3.min(ALL, (x) => x.date || undefined))}`;
+    // filters
+    const stores = Array.from(new Set(ALL.map((x) => x.store).filter(Boolean))).sort();
+    byId('vf_store_l').hidden = !stores.length;
+    fill(byId('vf_store'), [['', 'All stores'], ...stores.map((v) => [v, v])], st.f.store);
+    fill(byId('vf_type'), [['', 'All vendors'], ['ext', 'External vendors'], ['int', 'Group plants (stock transfers)']], st.f.type);
+    const vend = Array.from(d3.group(ALL.filter((x) => x.H > 0), (x) => x.code).keys()).map((c) => [c, `${st.firstName.get(c)} (${c})`]).sort((a, b) => d3.ascending(a[1].toLowerCase(), b[1].toLowerCase()));
+    fill(byId('vf_vendor'), [['', 'All vendors'], ...vend], st.f.vendor);
+    fill(byId('vf_status'), [['', 'All statuses'], ['On Time', 'On Time'], ['Delay', 'Delay'], ['Return PO', 'Return PO']], st.f.status);
+    const on = Object.values(st.f).filter(Boolean).length;
+    byId('vp-active').textContent = on ? `${on} filter${on > 1 ? 's' : ''} on. Every view below reflects them.` : `No filters on — scoring all ${POSV.length.toLocaleString('en-IN')} purchase lines.`;
+    // KPIs (Summary boxes)
+    byId('vk1').textContent = S.length.toLocaleString('en-IN');
+    byId('vk2').textContent = pct(d3.mean(S, (r) => r.inf));
+    byId('vk3').textContent = pct(d3.mean(S, (r) => r.ont));
+    byId('vk4').textContent = pct(d3.mean(S, (r) => r.sifot));
+    byId('vk5').textContent = POSV.length.toLocaleString('en-IN');
+    byId('vk6').textContent = V.filter((x) => x.P === 'Delay').length.toLocaleString('en-IN');
+    byId('vk7').textContent = POSV.filter((x) => x.src === 'Default').length.toLocaleString('en-IN');
+    byId('vk17').textContent = POSV.filter((x) => x.R === 'Not Delivered').length.toLocaleString('en-IN');
+    byId('vk18').textContent = POSV.filter((x) => x.R === 'Short Order').length.toLocaleString('en-IN');
+    // V8 scorecard
+    const tb = byId('vt8'); tb.replaceChildren();
+    S.forEach((r) => {
+      const tr = document.createElement('tr'); tr.title = 'Click to filter to this vendor';
+      td(tr, String(r.rank)); td(tr, r.code); td(tr, r.name); td(tr, String(r.lines), 1);
+      td(tr, pct(r.inf), 1, 'background:' + scale(r.inf)); td(tr, pct(r.ont), 1, 'background:' + scale(r.ont)); td(tr, pct(r.sifot), 1, 'background:' + scale(r.sifot) + ';font-weight:700');
+      td(tr, String(r.delays), 1);
+      tr.addEventListener('click', () => setF({ vendor: st.f.vendor === r.code ? '' : r.code }));
+      tb.appendChild(tr);
+    });
+    if (!S.length) emptyRow(tb, 8, 'No vendors match these filters.');
+    const vclick = (d) => setF({ vendor: d.code });
+    // V9 lowest SIFOT
+    hbar(byId('vc9'), S.slice().sort((a, b) => a.sifot - b.sifot || a.rank - b.rank).slice(0, 15).map((r) => ({ k: r.name, code: r.code, v: r.sifot, t: `In Full ${pct(r.inf)} · On Time ${pct(r.ont)} · ${r.lines} lines` })), { fmt: F.p, axis: d3.format('.0%'), click: vclick, cut: 22 });
+    // V10 SIFOT bands
+    const BL = ['< 50%', '50–70%', '70–85%', '85–95%', '95–99.9%', '100%'], BE = [-1, 0.5, 0.7, 0.85, 0.95, 0.99999, 2];
+    vbar(byId('vc10'), BL.map((k, i) => ({ k, v: S.filter((r) => r.sifot >= BE[i] && r.sifot < BE[i + 1]).length })), { fmt: F.n });
+    // V11 / V12 donuts
+    donut(byId('vc11'), ['On Time', 'Delay', 'Return PO'].map((k) => ({ k, v: V.filter((x) => x.P === k).length })), { fmt: F.n, click: (d) => setF({ status: d.k }) });
+    donut(byId('vc12'), ['Fully Delivered', 'Short Order', 'Not Delivered', 'Return PO'].map((k) => ({ k, v: V.filter((x) => x.R === k).length })), { fmt: F.n });
+    // V13 weekly trend
+    const wks = Array.from(new Set(POSV.map((x) => x.wk).filter(Boolean))).sort();
+    if (wks.length) line(byId('vc13'), wks, [
+      { name: 'In Full %', vals: wks.map((w) => d3.mean(POSV.filter((x) => x.wk === w), (x) => x.O)) },
+      { name: 'On Time %', vals: wks.map((w) => d3.mean(POSV.filter((x) => x.wk === w), (x) => x.Q)) }], { fmt: F.p, lab: F.wk });
+    else empty(byId('vc13'));
+    // V14 delays by vendor
+    hbar(byId('vc14'), d3.rollups(V.filter((x) => x.P === 'Delay'), (g) => g.length, (x) => x.code).map(([c, v]) => ({ k: st.firstName.get(c), code: c, v })).sort((a, b) => b.v - a.v), { fmt: F.n, click: vclick, cut: 22 });
+    // V19 short orders by vendor
+    hbar(byId('vc19'), d3.rollups(V.filter((x) => x.R === 'Short Order'), (g) => g.length, (x) => x.code).map(([c, v]) => ({ k: st.firstName.get(c), code: c, v })).sort((a, b) => b.v - a.v), { fmt: F.n, click: vclick, cut: 22 });
+    // V15 lead time source
+    donut(byId('vc15'), ['Vendor Name', 'Default'].map((k) => ({ k: k === 'Default' ? `Default (${st.dlt} days)` : 'From lead time master', v: POSV.filter((x) => x.src === k).length })), { fmt: F.n });
+    renderReport();
+  }
+  function reportRows() {
+    const q = st.q.trim().toLowerCase();
+    let V = st.rep.filter(pass);
+    if (q) V = V.filter((x) => (x.po + ' ' + x.code + ' ' + x.name + ' ' + x.mat + ' ' + x.text).toLowerCase().includes(q));
+    return V;
+  }
+  function renderReport() {
+    if (!st.rep) return;
+    const V = reportRows(), tb = byId('vt16'); tb.replaceChildren();
+    V.slice(0, 300).forEach((x) => {
+      const tr = document.createElement('tr');
+      td(tr, x.po); td(tr, fmtD(x.date)); td(tr, x.code); td(tr, x.name); td(tr, x.mat); td(tr, x.text); td(tr, x.unit);
+      td(tr, num(x.H), 1); td(tr, x.src, 0, x.src === 'Default' ? 'color:#C00000' : ''); td(tr, String(x.J), 1); td(tr, fmtD(x.due));
+      td(tr, num(x.L), 1); td(tr, x.M ? fmtD(x.M) : ''); td(tr, num(x.N), 1); td(tr, x.SH ? num(x.SH) : '', 1); td(tr, x.O == null ? '' : pct(x.O), 1);
+      td(tr, x.P, 0, ST_STYLE[x.P]); td(tr, x.Q == null ? '' : String(x.Q)); td(tr, x.R, 0, RM_STYLE[x.R]); td(tr, x.store);
+      tb.appendChild(tr);
+    });
+    if (!V.length) emptyRow(tb, 20, 'No lines match.');
+    byId('vp-count').textContent = V.length > 300 ? `Showing 300 of ${V.length.toLocaleString('en-IN')} lines` : `${V.length.toLocaleString('en-IN')} lines`;
+  }
+  function download(name, head, rows) {
+    const esc = (v) => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t) && isNaN(+t)) t = "'" + t; return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+  // wiring
+  byId('vf_store').addEventListener('change', (e) => setF({ store: e.target.value }));
+  byId('vf_type').addEventListener('change', (e) => setF({ type: e.target.value }));
+  byId('vf_vendor').addEventListener('change', (e) => setF({ vendor: e.target.value }));
+  byId('vf_status').addEventListener('change', (e) => setF({ status: e.target.value }));
+  byId('vp-reset').addEventListener('click', () => { st.q = ''; byId('vp-search').value = ''; setF({ store: '', type: '', vendor: '', status: '' }); });
+  byId('vp-search').addEventListener('input', (e) => { st.q = e.target.value; renderReport(); });
+  byId('vp-thr').addEventListener('change', (e) => { const v = Math.min(100, Math.max(0, +e.target.value || 0)); e.target.value = v; st.thr = v / 100; build(); render(); });
+  byId('vp-dlt').addEventListener('change', (e) => { const v = Math.max(0, Math.round(+e.target.value || 0)); e.target.value = v; st.dlt = v; build(); render(); });
+  byId('vp-exp-sum').addEventListener('click', () => { if (!st.rep) return; const S = summary(st.rep.filter(pass));
+    download('vendor_scorecard.csv', ['Rank', 'Vendor Code', 'Vendor Name', 'PO lines', 'In Full %', 'On Time %', 'SIFOT', 'Delayed lines'],
+      S.map((r) => [r.rank, r.code, r.name, r.lines, (r.inf * 100).toFixed(2), (r.ont * 100).toFixed(2), (r.sifot * 100).toFixed(2), r.delays])); });
+  byId('vp-exp-rep').addEventListener('click', () => { if (!st.rep) return;
+    download('vendor_report.csv', ['PO No', 'PO Date', 'Vendor Code', 'Vendor Name', 'Material', 'Description', 'Unit', 'Order Qty', 'Lead Time Source', 'Lead Time (Days)', 'Due Date', 'Received Qty', 'Last GRN Date', 'Open Qty', 'Short Qty', 'In Full %', 'Delivery Status', 'On Time', 'Remarks', 'Store (Plant)'],
+      reportRows().map((x) => [x.po, x.date, x.code, x.name, x.mat, x.text, x.unit, x.H, x.src, x.J, x.due, x.L, x.M, x.N, x.SH, x.O == null ? '' : (x.O * 100).toFixed(2), x.P, x.Q == null ? '' : x.Q, x.R, x.store])); });
+  let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => visible() && render(), 150); });
+  window.addEventListener('beforeprint', () => visible() && render());
+  window.VP = {
+    setPO(rows, absent) { st.po = rows; st.absent = absent || []; st.f = { store: '', type: '', vendor: '', status: '' }; build(); render(); },
+    setGRN(rows, label) {
+      st.grn = rows; st.grnLabel = label; window.POGRN = rows; window.POGRNV = (window.POGRNV || 0) + 1;
+      build(); render();
+      if (window.dash.rowCount()) { window.POAPPLY(window.POABSENT); window.dash.setParams({}); }   // PO Analysis recalculates open orders from the GRN
+    },
+    setLT(rows, label) { st.lt = rows; st.ltLabel = `${label} (${rows.length} rows)`; build(); render(); },
+    info() { return { grn: st.grn ? `${st.grnLabel} — ${st.grn.length.toLocaleString('en-IN')} receipts` : '', lt: st.ltLabel }; },
+    data() { return st.rep ? { rep: st.rep, summary: summary(st.rep.filter(pass)) } : null; },
+    render
+  };
+  window.VIEW = {
+    cur: 'app',
+    show(v) {
+      this.cur = v;
+      byId('app').hidden = v !== 'app'; byId('vp').hidden = v !== 'vp';
+      document.querySelectorAll('.vs-btn').forEach((b) => b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false'));
+      if (v === 'app') window.dash.renderAll(); else render();
+    }
+  };
+  document.querySelectorAll('.vs-btn').forEach((b) => b.addEventListener('click', () => window.VIEW.show(b.getAttribute('data-view'))));
+})();
+</script>
+<script>
 /* Upload, sample, export and page-level wiring */
 (function () {
   const $ = (s) => document.querySelector(s);
   const app = $('#app'), drop = $('#drop'), status = $('#file-status'), err = $('#load-error');
+  let poInfo = '';
+  function updateStatus() {
+    const v = window.VP.info(), parts = [];
+    if (poInfo) parts.push('PO: ' + poInfo);
+    if (v.grn) parts.push('GRN: ' + v.grn);
+    if (poInfo || v.grn) parts.push('Lead times: ' + v.lt);
+    status.textContent = parts.length ? parts.join('   ·   ') : 'No file loaded yet.';
+  }
   function showError(msg, found) {
     err.hidden = false;
+    const cw = document.getElementById('col-warn'); if (cw) cw.hidden = true;
     err.querySelector('.msg').textContent = msg;
     err.querySelector('.found').textContent = found ? 'Columns found in the file: ' + found.join(', ') : '';
   }
   function use(res, label) {
     if (res.error) { showError(res.error, res.found); return; }
     err.hidden = true;
-    drop.hidden = true; app.hidden = false;
-    window.poTable.q = ''; const s = $('#po-search'); if (s) s.value = '';
+    drop.hidden = true; $('#view-switch').hidden = false; window.VIEW.show(window.VIEW.cur);
     const ds = res.rows.map((r) => r['Document Date']).sort();
     const plants = Array.from(new Set(res.rows.map((r) => r.Plant).filter(Boolean)));
-    status.textContent = `${label} — ${res.rows.length.toLocaleString('en-IN')} lines${res.skipped ? `, ${res.skipped} blank or unreadable rows skipped` : ''}`;
+    poInfo = `${label} — ${res.rows.length.toLocaleString('en-IN')} lines${res.skipped ? `, ${res.skipped} blank or unreadable rows skipped` : ''}`;
+    updateStatus();
+    window.POAPPLY(res.absent);
     $('#period').textContent = `${plants.length ? 'Plant ' + plants.join(', ') + ', ' : ''}PO dates ${fmtD(ds[0])} to ${fmtD(ds[ds.length - 1])}. Ages count from ${fmtD(ds[ds.length - 1])}, the latest date in the file.`;
     dash.setRows(res.rows);
+    window.VP.setPO(res.rows, res.absent);
   }
   const fmtD = (iso) => d3.utcFormat('%-d %b %Y')(d3.utcParse('%Y-%m-%d')(iso));
-  function readFile(f) {
-    if (!f) return;
-    status.textContent = 'Reading ' + f.name + '…';
-    window.POREADFILE(f).then((res) => use(res, f.name)).catch((e) => showError('This file could not be read as Excel or CSV (' + e.message + ').'));
+  // kind = 'po' or 'grn' for the two buttons; no kind (drag and drop) = sort sheets automatically
+  function readFiles(list, kind) {
+    const files = Array.from(list || []);
+    if (!files.length) return;
+    const names = files.map((f) => f.name).join(', ');
+    status.textContent = 'Reading ' + names + '…';
+    window.POREADALL(files).then((out) => {
+      if (kind === 'po') {
+        if (!out.po) {
+          const pe = out.poError;
+          showError(out.grn ? `${names} looks like a GRN dump, not a PO export. Use “2. Upload GRN” for it.` : (pe && pe.error ? pe.error : `${names} is not a PO export.`), pe ? pe.found : out.headers);
+          updateStatus(); return;
+        }
+        out.grn = null; out.lt = null;
+      } else if (kind === 'grn') {
+        if (!out.grn) {
+          showError(out.po ? `${names} looks like a PO export, not a GRN dump. Use “1. Upload PO” for it.` : `${names} is not a GRN dump. It needs the columns Purchase order, Material, Qty in unit of entry and Posting Date.`, out.headers);
+          updateStatus(); return;
+        }
+        out.po = null; out.lt = null;
+      } else if (!out.po && !out.grn && !out.lt) {
+        const pe = out.poError;
+        showError(pe && pe.error ? pe.error : 'No PO, GRN or lead time sheet was found in ' + names + '.', pe ? pe.found : out.headers);
+        updateStatus(); return;
+      }
+      err.hidden = true;
+      if (out.lt) window.VP.setLT(out.lt.rows, out.lt.label);
+      if (out.grn) window.VP.setGRN(out.grn.rows, out.grn.label);
+      if (out.po) use(out.po, out.po.label);
+      else updateStatus();
+      if (!poInfo) status.textContent += '   ·   Now upload the PO.';
+      else if (!window.POGRN) status.textContent += '   ·   Upload the GRN to work out open and short orders.';
+    }).catch((e) => showError('This file could not be read as Excel or CSV (' + e.message + ').'));
   }
-  document.querySelectorAll('.file-input').forEach((i) => i.addEventListener('change', () => { readFile(i.files[0]); i.value = ''; }));
+  document.querySelectorAll('.file-input').forEach((i) => i.addEventListener('change', () => { readFiles(i.files, i.getAttribute('data-kind')); i.value = ''; }));
   ['dragover', 'dragenter'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); document.body.classList.add('dragging'); }));
   ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); if (ev === 'drop' || !e.relatedTarget) document.body.classList.remove('dragging'); }));
-  document.addEventListener('drop', (e) => readFile(e.dataTransfer.files[0]));
+  document.addEventListener('drop', (e) => readFiles(e.dataTransfer.files));
   document.querySelectorAll('.use-sample').forEach((b) => b.addEventListener('click', () => {
     const txt = document.getElementById('sample-data').textContent;
     use(window.POLOAD(d3.csvParse(txt)), 'Total_PO_Open_25-11-2026 (sample)');
   }));
   $('#po-export').addEventListener('click', () => {
     const R = window.POF(dash.data('po').data, dash.params());
-    const cols = ['Purchasing Document', 'Item', 'Document Date', 'Supplier/Supplying Plant', 'Material', 'Short Text', 'Order Quantity', 'Order Unit', 'Net Price', 'Price unit', 'Net Order Value', 'Still to be delivered (qty)', 'Purchasing Group'];
+    const cols = ['Purchasing Document', 'Item', 'Document Date', 'Supplier/Supplying Plant', 'Material', 'Short Text', 'Order Quantity', 'Order Unit', 'Net Price', 'Price unit', 'Net Order Value', 'Still to be delivered (qty)', 'Purchasing Group'].filter((c) => !(window.POABSENT || []).includes(c));
     const head = [...cols, 'Open value (calc)', 'Status', 'Document type', 'Category', 'Age (days)'];
     const esc = (v) => { const s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const lines = [head.join(',')].concat(R.map((r) => [...cols.map((c) => r.raw[c]), r.ov.toFixed(2), r.status, r.dtype, r.cat, r.age].map(esc).join(',')));
@@ -2970,21 +4089,91 @@ dash.draw('f_active', (el) => {
 
 </script>
 <script>
+/* Column availability: hide any view that needs a column the uploaded file does not have */
+(function () {
+  const COL = { GRN: 'GRN dump', SUP: 'Supplier/Supplying Plant', ITEM: 'Item', MAT: 'Material', TEXT: 'Short Text', UNIT: 'Order Unit', STD: 'Still to be delivered (qty)', PG: 'Purchasing Group', REL: 'Release indicator' };
+  const NEED = {
+    lede: ['STD', 'SUP'], kpi101: ['GRN'], kpi102: ['GRN'], c103: ['GRN', 'SUP'], c104: ['GRN'],
+    kpi2: ['STD'], kpi3: ['STD'], kpi6: ['SUP'], kpi7: ['MAT'], kpi8: ['STD'], kpi9: ['STD'],
+    f_sup: ['SUP'], f_cat: ['MAT'], f_status: ['STD'], f_unit: ['UNIT'],
+    c22: ['STD'], c32: ['MAT'],
+    c35: ['STD'], c40: ['PG', 'SUP'], c42: ['PG'],
+    c44: ['SUP'], c45: ['SUP', 'STD'], c47: ['SUP'], c48: ['SUP'], c49: ['SUP', 'STD'], c50: ['SUP', 'STD'], c53: ['SUP', 'MAT'], c54: ['SUP'],
+    c55: ['SUP'], c56: ['SUP', 'STD'], c58: ['SUP'], c59: ['SUP'],
+    c60: ['MAT'], c61: ['MAT', 'STD'], c62: ['TEXT'], c63: ['TEXT'], c64: ['MAT'], c65: ['MAT', 'STD'], c66: ['MAT'], c67: ['MAT', 'PG'],
+    c68: ['MAT', 'SUP'], c69: ['TEXT', 'SUP'], c70: ['MAT', 'UNIT'], c71: ['TEXT', 'MAT'], c72: ['TEXT', 'UNIT'], c73: ['TEXT', 'UNIT'], c74: ['MAT'],
+    c75: ['UNIT'], c76: ['UNIT'],
+    c87: ['STD'], c88: ['STD'], c89: ['STD', 'MAT'], c90: ['STD'], c91: ['STD'], c92: ['STD'], c93: ['STD'], c94: ['STD'], c95: ['STD', 'SUP'], c96: ['STD'], c97: ['REL'],
+    c98: ['TEXT']
+  };
+  let absent = new Set();
+  const GRN = () => !!(window.POGRNON && window.POGRNON());
+  window.POHAS = (k) => (k === 'GRN' ? GRN() : k === 'STD' && GRN() ? true : !absent.has(COL[k] || k));
+  const ok = (id) => (NEED[id] || []).every(window.POHAS);
+  window.POAPPLY = function (missing) {
+    absent = new Set(missing || []);
+    window.POABSENT = Array.from(absent);
+    const hidden = [], causes = new Set();
+    const mark = (el, id) => {
+      const on = ok(id); el.hidden = !on;
+      if (!on) {
+        const n = el.querySelector('.po-n'); if (n) hidden.push(+n.textContent);
+        (NEED[id] || []).filter((k) => !window.POHAS(k)).forEach((k) => causes.add(COL[k]));
+      }
+    };
+    document.querySelectorAll('#app .po-card, #app .po-kpi').forEach((el) => mark(el, el.id));
+    document.querySelectorAll('#app .po-f').forEach((l) => { const sel = l.querySelector('select[data-draw]'); if (sel) mark(l, sel.getAttribute('data-draw')); });
+    const lede = document.getElementById('lede'); if (lede) lede.hidden = !ok('lede');
+    const ls = document.getElementById('lede-short'); if (ls) ls.hidden = !GRN();
+    const rule = document.getElementById('open-rule');
+    if (rule) rule.textContent = GRN()
+      ? 'Open orders come from the GRN dump (Purchasing Document + Material): a line is open only if nothing has been received; short orders (GRN qty below PO qty) are closed and shown separately. Open value = open qty × net order value ÷ order quantity.'
+      : 'Open value is still-to-deliver quantity × unit price, where unit price = net order value ÷ order quantity. Upload the GRN dump to work out open and short orders from receipts.';
+    document.querySelectorAll('th[data-need]').forEach((th) => { th.hidden = !window.POHAS(th.getAttribute('data-need')); });
+    // hide tabs that have nothing left, and move off a hidden tab
+    let firstOn = null, curOff = false;
+    document.querySelectorAll('.po-tab').forEach((t) => {
+      const sec = document.getElementById(t.getAttribute('data-tab'));
+      const any = sec && sec.querySelector('.po-card:not([hidden])');
+      t.hidden = !any;
+      if (any && !firstOn) firstOn = t;
+      if (!any && t.getAttribute('aria-selected') === 'true') curOff = true;
+    });
+    if (curOff && firstOn) firstOn.click();
+    const warn = document.getElementById('col-warn');
+    if (warn) {
+      const cols = Array.from(absent);
+      hidden.sort((a, b) => a - b);
+      warn.hidden = !cols.length;
+      warn.querySelector('.msg').textContent = cols.length ? `⚠ ${cols.length === 1 ? 'This column is' : 'These columns are'} not present in the uploaded dump: ${cols.join(', ')}.` : '';
+      warn.querySelector('.found').textContent = !cols.length ? '' : hidden.length
+        ? `${hidden.length} view${hidden.length > 1 ? 's' : ''} that need${hidden.length > 1 ? '' : 's'} ${Array.from(causes).join(', ')} ${hidden.length > 1 ? 'are' : 'is'} hidden: ${hidden.join(', ')}. Everything else is shown.`
+        : 'No view uses these columns, so every view is still shown.';
+    }
+  };
+})();
+</script>
+<script>
 /* Hover "logic" dialog: every card, KPI tile and filter, using the export's exact column names */
 (function () {
   const NOV = '[Net Order Value]', OQ = '[Order Quantity]', STD = '[Still to be delivered (qty)]', NP = '[Net Price]', PU = '[Price unit]',
     PD = '[Purchasing Document]', DD = '[Document Date]', SUP = '[Supplier/Supplying Plant]', MAT = '[Material]', ST = '[Short Text]',
     PG = '[Purchasing Group]', OU = '[Order Unit]', TC = '[Tax Code]', RI = '[Release indicator]', IT = '[Item]';
-  const OPEN = `${STD} × ${NP} ÷ ${PU}`;
+  const OPEN = `open qty × ${NOV} ÷ ${OQ}`;
+  const OPENQ = `Open qty = ${OQ} when no GRN quantity has been received against the PO + material (short orders count as closed); without a GRN dump, ${STD}.`;
+  const GP = '[Purchase order]', GM = '[Material]', GQ = '[Qty in unit of entry]', GD = '[Posting Date]', LTN = '[Vendor Name]', LTD = '[Lead Time (Days)]', PLANT = '[Plant]';
+  const RECV = `Received Qty = MIN(${OQ}, SUM(${GQ}) where ${GP} = ${PD} and ${GM} = ${MAT}, less the quantity of earlier lines with the same PO + material).`;
+  const ONT = `On Time if Received ÷ ${OQ} ≥ the in-full threshold, or if the latest ${GD} is on or before the Due Date (${DD} + lead time). Nothing received = Delay. Return lines (${OQ} ≤ 0) are left out.`;
+  const LTRULE = `Lead time = ${LTD} of the first row where ${LTN} matches the vendor name (text after the code in ${SUP}); if not found, the default lead time.`;
   const PUR = `Only purchase lines where ${OQ} > 0 (returns excluded).`;
   const WK = `Week = Monday of the week of ${DD}.`;
   const AGE = `Age (days) = latest ${DD} in the file − ${DD} of the line.`;
   const DT = `Document type = first 2 digits of ${PD} (11 Commodity/RM, 22 Vendor PO, 45 Other vendor PO, 61 STO group plants, 71 STO N65A, 81 Return PO).`;
   const CAT = `Category = first character of ${MAT} (1 Food raw material, 2 Packaging, 4 Beverages, 7 Consumables, F Finished goods, S Premix).`;
-  const STAT = `Status: Return if ${OQ} < 0; Fully received if ${STD} = 0; Not started if ${STD} ≥ ${OQ}; otherwise Partly received.`;
+  const STAT = `With a GRN dump (${PD} + ${MAT} matched to [Purchase order] + [Material]): Return if ${OQ} < 0; Not received if GRN [Qty in unit of entry] = 0; Short order if GRN qty < ${OQ} (closed, shortfall shown separately); otherwise Fully received. Without a GRN dump: from ${STD}.`;
   const L = {
     kpi1: ['Total ordered value of the filtered lines. Return lines carry a negative value and reduce the total.', `SUM(${NOV})`],
-    kpi2: ['Value still to be received on the filtered lines.', `SUM(${OPEN})`],
+    kpi2: ['Value still to be received on the filtered lines. ' + OPENQ, `SUM(${OPEN})`],
     kpi3: ['Share of ordered value still open.', `SUM(${OPEN}) ÷ SUM(${NOV}) × 100`],
     kpi4: ['Number of PO lines (rows) after filters.', `COUNT(rows) — one row per ${PD} + ${IT}`],
     kpi5: ['Number of distinct purchase orders.', `COUNT DISTINCT(${PD})`],
@@ -2993,8 +4182,6 @@ dash.draw('f_active', (el) => {
     kpi8: ['Lines with quantity still to come.', `COUNT(rows where ${STD} > 0)`],
     kpi9: [PUR, `COUNT(${OQ} > 0 and ${STD} = 0) ÷ COUNT(${OQ} > 0) × 100`],
     kpi10: ['Value of return lines, shown as a positive number.', `− SUM(${NOV} where ${OQ} < 0)`],
-    f_dtype: [DT, `filter on LEFT(${PD}, 2)`],
-    f_grp: ['Keeps lines of one purchasing group (SCM, PMP, RMP, EMC…).', `filter on ${PG}`],
     f_sup: ['Keeps lines of one supplier code / plant. Clicking a supplier bar marked ↗ sets it too.', `filter on ${SUP}`],
     f_cat: [CAT, `filter on LEFT(${MAT}, 1)`],
     f_status: [STAT, `filter on status from ${OQ} and ${STD}`],
@@ -3008,37 +4195,23 @@ dash.draw('f_active', (el) => {
     c24: ['Ordered value by weekday the PO was raised.', `SUM(${NOV}) by weekday of ${DD}`],
     c25: ['PO lines by weekday the PO was raised.', `COUNT(rows) by weekday of ${DD}`],
     c26: [DT + ' ' + PUR, `SUM(${NOV}) by week of ${DD} and LEFT(${PD}, 2)`],
-    c27: [PUR, `SUM(${NOV}) by week of ${DD} and ${PG}`],
-    c28: ['Distinct suppliers ordered from each week.', `COUNT DISTINCT(${SUP}) by week of ${DD}`],
-    c29: ['Distinct POs raised each week.', `COUNT DISTINCT(${PD}) by week of ${DD}`],
     c30: ['Average value of one purchase line per week. ' + PUR, `AVERAGE(${NOV}) by week of ${DD}`],
-    c31: ['Colour intensity = value in that week and weekday. ' + PUR, `SUM(${NOV}) by week of ${DD} × weekday of ${DD}`],
     c32: [CAT + ' ' + PUR, `SUM(${NOV}) by week of ${DD} and LEFT(${MAT}, 1)`],
     c33: [DT + ' ' + PUR, `SUM(${NOV}) by LEFT(${PD}, 2) ÷ total SUM(${NOV})`],
     c34: [DT, `COUNT(rows) by LEFT(${PD}, 2)`],
     c35: [DT, `SUM(${OPEN}) by LEFT(${PD}, 2)`],
-    c36: [DT, `COUNT(rows) ÷ COUNT DISTINCT(${PD}), by LEFT(${PD}, 2)`],
-    c37: [DT, `SUM(${NOV}) ÷ COUNT DISTINCT(${PD}), by LEFT(${PD}, 2)`],
-    c38: [PUR, `SUM(${NOV}) by ${PG} ÷ total SUM(${NOV})`],
-    c39: ['Value still open per purchasing group.', `SUM(${OPEN}) by ${PG}`],
     c40: ['Distinct suppliers each group buys from.', `COUNT DISTINCT(${SUP}) by ${PG}`],
-    c41: ['Distinct materials each group buys.', `COUNT DISTINCT(${MAT}) by ${PG}`],
     c42: [DT + ' ' + PUR, `SUM(${NOV}) by ${PG} × LEFT(${PD}, 2)`],
-    c43: [STAT, `COUNT(rows) by ${PG} and status ÷ COUNT(rows) by ${PG}`],
     c44: ['Top 15 suppliers by ordered value. Click a bar to filter.', `SUM(${NOV}) by ${SUP}`],
     c45: ['Top 15 suppliers by value still open.', `SUM(${OPEN}) by ${SUP}`],
-    c46: ['Top 15 suppliers by number of lines.', `COUNT(rows) by ${SUP}`],
     c47: ['Suppliers ranked by value (vendor codes with the same name merged); the line is the cumulative share. Dashed line = 80%. ' + PUR, `SUM(${NOV}) by name part of ${SUP}; cumulative ÷ total`],
     c48: [`Group / internal = ${PD} starting 61 or 71, or ${SUP} containing "Haldiram"; all others external. ` + PUR, `SUM(${NOV}) by internal/external ÷ total`],
     c49: [`Suppliers with at least 10 lines.`, `SUM(${OPEN}) ÷ SUM(${NOV}), by ${SUP}`],
     c50: [`Suppliers with at least 10 lines.`, `COUNT(${STD} > 0) ÷ COUNT(rows), by ${SUP}`],
-    c51: ['Each dot is one supplier name. X on a log scale.', `X = SUM(${NOV}); Y = SUM(${OPEN}); by ${SUP}`],
-    c52: ['Each dot is one supplier name. Both axes on a log scale.', `X = COUNT(rows); Y = SUM(${NOV}); by ${SUP}`],
     c53: ['Top 15 suppliers by range of items.', `COUNT DISTINCT(${MAT}) by ${SUP}`],
     c54: ['Return value per supplier, shown positive.', `− SUM(${NOV} where ${OQ} < 0) by ${SUP}`],
     c55: ['Suppliers grouped by their total value into bands. ' + PUR, `COUNT(${SUP}) by band of SUM(${NOV})`],
     c56: ['Open value on lines older than 15 days. ' + AGE, `SUM(${OPEN} where age > 15) by ${SUP}`],
-    c57: ['Area = value; colour = internal or external. ' + PUR, `SUM(${NOV}) by ${SUP}`],
     c58: ['The 10 suppliers with the highest value, by week. ' + PUR, `SUM(${NOV}) by ${SUP} × week of ${DD}`],
     c59: ['One row per supplier code. Values in ₹ lakh (÷ 1,00,000).', `Lines = COUNT(rows); POs = COUNT DISTINCT(${PD}); Materials = COUNT DISTINCT(${MAT}); Ordered = SUM(${NOV}); Open = SUM(${OPEN}); Open % = Open ÷ Ordered; Open lines = COUNT(${STD} > 0); by ${SUP}`],
     c60: [`Top 15 materials, labelled with ${ST}.`, `SUM(${NOV}) by ${MAT}`],
@@ -3051,23 +4224,16 @@ dash.draw('f_active', (el) => {
     c67: [CAT + ' ' + PUR, `SUM(${NOV}) by LEFT(${MAT}, 1) × ${PG}`],
     c68: ['How many materials come from 1, 2, 3 or 4+ sources.', `COUNT DISTINCT(${SUP}) by ${MAT}, then COUNT of materials`],
     c69: ['Items bought from more than one source.', `COUNT DISTINCT(${SUP}) by ${ST}`],
-    c70: [`Materials bought on 2+ lines with the same ${PU}. ` + PUR, `MAX(${NP}) ÷ MIN(${NP}) − 1, by ${MAT}`],
+    c70: [`Materials bought on 2+ lines in the same ${OU}. Unit price = ${NOV} ÷ ${OQ}. ` + PUR, `MAX(unit price) ÷ MIN(unit price) − 1, by ${MAT}`],
     c71: ['Top 40 items; area = value, colour = category. ' + PUR, `SUM(${NOV}) by ${ST}`],
     c72: [`Lines where ${OU} = KG. ` + PUR, `SUM(${OQ}) by ${ST}`],
     c73: [`Lines where ${OU} = NOS. ` + PUR, `SUM(${OQ}) by ${ST}`],
-    c74: ['One row per material, top 60 by value. Values in ₹ lakh.', `Lines = COUNT(rows); Sources = COUNT DISTINCT(${SUP}); Ordered = SUM(${NOV}); Open = SUM(${OPEN}); Min/Max price = MIN/MAX(${NP}); by ${MAT} with ${ST}`],
+    c74: ['One row per material, top 60 by value. Values in ₹ lakh.', `Lines = COUNT(rows); Sources = COUNT DISTINCT(${SUP}); Ordered = SUM(${NOV}); Open = SUM(${OPEN}); Min/Max unit price = MIN/MAX(${NOV} ÷ ${OQ}); by ${MAT} with ${ST}`],
     c75: ['Ordered value per unit.', `SUM(${NOV}) by ${OU}`],
     c76: ['Lines per unit.', `COUNT(rows) by ${OU}`],
-    c77: [`"(blank)" = ${TC} empty.`, `SUM(${NOV}) by ${TC}`],
-    c78: [`Lines where ${TC} is empty. ` + DT, `COUNT(rows where ${TC} is blank) by LEFT(${PD}, 2)`],
-    c79: [`${NP} is quoted per this many units.`, `COUNT(rows) by ${PU}`],
-    c80: ['Lines in each price band.', `COUNT(rows) by band of ${NP}`],
-    c81: ['Bins on a log scale, 4 per power of 10. ' + PUR, `COUNT(rows) by LOG10(${NOV}) bin`],
-    c82: ['Returns fall in the negative band.', `COUNT(rows) by band of ${NOV}`],
-    c83: ['Value carried by each line-value band.', `SUM(${NOV}) by band of ${NOV}`],
-    c84: ['Each PO’s total value, counted by band.', `SUM(${NOV}) by ${PD}, then COUNT of POs by band`],
+    c80: ['Lines in each unit-price band.', `COUNT(rows) by band of ${NOV} ÷ ${OQ}`],
     c85: ['How many lines each PO has.', `COUNT(rows) by ${PD}, then COUNT of POs by band`],
-    c86: ['Each dot is one purchase line; both axes log scale. ' + PUR, `X = ${OQ}; Y = ${NP} ÷ ${PU}`],
+    c86: ['Each dot is one purchase line; both axes log scale. ' + PUR, `X = ${OQ}; Y = ${NOV} ÷ ${OQ}`],
     c87: [STAT, `COUNT(rows) by status`],
     c88: [STAT + ' ' + DT, `COUNT(rows) by LEFT(${PD}, 2) and status ÷ COUNT by LEFT(${PD}, 2)`],
     c89: [CAT + ' ' + PUR, `Open = SUM(${OPEN}); Received = SUM(${NOV}) − Open; share by LEFT(${MAT}, 1)`],
@@ -3080,8 +4246,36 @@ dash.draw('f_active', (el) => {
     c96: ['Share of each PO already received, counted by band. ' + PUR, `1 − SUM(${OPEN}) ÷ SUM(${NOV}), by ${PD}`],
     c97: [`${RI}: R = released, B = blocked, blank = no release strategy.`, `SUM(${NOV}) by ${RI}`],
     c98: ['Return value per item, shown positive.', `− SUM(${NOV} where ${OQ} < 0) by ${ST}`],
+    kpi101: [`Lines where the GRN quantity is below the PO quantity; they are closed, not open. ` + RECV, `COUNT(rows where 0 < GRN qty < ${OQ})`],
+    kpi102: [`Value not supplied on short orders.`, `SUM((${OQ} − GRN qty) × ${NOV} ÷ ${OQ}) for short orders`],
+    c103: [`Value not supplied on short orders, by supplier. Click a bar to filter.`, `SUM((${OQ} − GRN qty) × ${NOV} ÷ ${OQ}) by ${SUP}`],
+    c104: [`Every short-order line, largest shortfall first (first 300). ` + RECV, `Short qty = ${OQ} − GRN qty; Short value = Short qty × ${NOV} ÷ ${OQ}; Received % = GRN qty ÷ ${OQ}`],
     c99: ['Return value per week. ' + WK, `− SUM(${NOV} where ${OQ} < 0) by week of ${DD}`],
-    c100: [`Every filtered line. Search (18) matches ${PD}, ${SUP}, ${MAT} or ${ST}; click a header to sort; first 300 shown.`, `Open value = ${OPEN}; Status from ${OQ} and ${STD}; shows ${PD}, ${IT}, ${DD}, ${SUP}, ${MAT}, ${ST}, ${OQ}, ${OU}, ${NOV}, ${STD}, ${PG}`]
+    v1: [`Vendors with at least one purchase line (${OQ} > 0) in view. Vendor = code before the first space of ${SUP}.`, `COUNT DISTINCT(vendor code)`],
+    v2: [`Average across vendors of each vendor’s In Full %. ` + RECV, `AVERAGE over vendors of AVERAGE(Received Qty ÷ ${OQ})`],
+    v3: [ONT, `AVERAGE over vendors of (On Time lines ÷ lines)`],
+    v4: ['Average across vendors of their SIFOT (not In Full × On Time of the averages).', `AVERAGE over vendors of (vendor In Full % × vendor On Time %)`],
+    v5: [`Lines with ${OQ} > 0; returns are left out of every score.`, `COUNT(rows where ${OQ} > 0)`],
+    v6: [ONT, `COUNT(rows where Delivery Status = Delay)`],
+    v7: [LTRULE, `COUNT(rows with ${OQ} > 0 where the vendor name is not in the lead time master)`],
+    vs_thr: [`A line is On Time if at least this share of ${OQ} has been received, even after the due date. Sheet default 80%.`, `Received Qty ÷ ${OQ} ≥ threshold`],
+    vs_dlt: [`Used when the vendor name is not in the lead time master. Sheet default 7 days.`, `Due Date = ${DD} + default days`],
+    vf_store_l: ['Keeps lines of one store. Hidden when the PO dump has no Plant column.', `filter on ${PLANT}`],
+    vf_type_l: [`External vendors have a numeric vendor code; group plants (stock transfers) have a plant code such as CDX1 or N65A.`, `filter on the code part of ${SUP}`],
+    vf_vendor_l: ['Keeps lines of one vendor code. Clicking a scorecard row or a vendor bar sets it too.', `filter on the code part of ${SUP}`],
+    vf_status_l: [ONT + ' Like filtering the Vendor Report sheet, the scores are then worked out on the matching lines only.', `filter on Delivery Status`],
+    v8: ['Vendors ranked by SIFOT; equal scores keep the order the vendor first appears in the PO dump. Colours: red 0% → yellow 50% → green 100%. ' + RECV, `In Full % = AVERAGE(Received Qty ÷ ${OQ}); On Time % = On Time lines ÷ lines; SIFOT = In Full % × On Time %; by vendor code`],
+    v9: ['The 15 vendors with the lowest SIFOT.', `vendor In Full % × vendor On Time %, lowest first`],
+    v10: ['Vendors counted by SIFOT band.', `COUNT(vendors) by band of SIFOT`],
+    v11: [ONT, `COUNT(rows) by Delivery Status`],
+    v12: [RECV, `Received Qty ÷ ${OQ}: 100% Fully Delivered, 0% Not Delivered (open), otherwise Short Order (closed with a shortfall)`],
+    v17: [`Lines with nothing received against their PO + material in the GRN dump. ` + RECV, `COUNT(rows where ${OQ} > 0 and Received Qty = 0)`],
+    v18: [`Lines where something was received but less than ordered; closed as short. ` + RECV, `COUNT(rows where 0 < Received Qty < ${OQ})`],
+    v19: [`Short orders per vendor. ` + RECV, `COUNT(rows where 0 < Received Qty < ${OQ}) by vendor`],
+    v13: [`Line-level averages by the week of ${DD}. ` + ONT, `AVERAGE(Received Qty ÷ ${OQ}) and On Time lines ÷ lines, by week of ${DD}`],
+    v14: [ONT, `COUNT(rows where Delivery Status = Delay) by vendor`],
+    v15: [LTRULE, `COUNT(rows with ${OQ} > 0) by lead time source`],
+    v16: [`Every PO line with the Vendor Report sheet’s columns; first 300 shown. ` + RECV, `Due Date = ${DD} + lead time; Last GRN Date = MAX(${GD}) for the same PO + material; Pending Qty = ${OQ} − Received Qty; In Full % = Received Qty ÷ ${OQ}`]
   };
   const box = document.createElement('div');
   box.className = 'logic-pop'; box.setAttribute('role', 'tooltip'); box.hidden = true;
@@ -3102,12 +4296,12 @@ dash.draw('f_active', (el) => {
   }
   let timer = null, cur = null;
   function keyOf(el) {
-    if (el.classList.contains('po-f')) { const s = el.querySelector('select[data-draw]'); return s && s.getAttribute('data-draw'); }
+    if (el.classList.contains('po-f')) { const s = el.querySelector('select[data-draw]'); return s ? s.getAttribute('data-draw') : el.id; }
     return el.id;
   }
   function titleOf(el) {
     const t = el.querySelector('h3, .po-kl, .po-fl');
-    return t ? t.textContent.replace(/^\d+/, '').replace('↗', '').trim() : '';
+    return t ? t.textContent.replace(/^V?\d+/, '').replace('↗', '').trim() : '';
   }
   function place(el) {
     const r = el.getBoundingClientRect(), bw = box.offsetWidth, bh = box.offsetHeight, m = 8;
