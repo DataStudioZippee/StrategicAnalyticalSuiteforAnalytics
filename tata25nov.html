@@ -28,6 +28,12 @@ body::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.22);
 input[type=file]{width:100%;padding:16px;border-radius:14px;border:2px dashed #5b7cff;background:rgba(255,255,255,0.55);font-size:15px;cursor:pointer}
 input[type=file].over{background:rgba(255,255,255,.85);border-color:var(--primary-900)}
 .window-note{margin-top:10px;font-size:12px;font-weight:600;color:var(--primary-900);background:rgba(255,255,255,.7);padding:10px 14px;border-radius:10px;display:inline-block;line-height:1.7}
+.date-row{margin-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;background:rgba(255,255,255,.8);padding:12px 16px;border-radius:12px;color:var(--primary-900)}
+.date-row[hidden]{display:none}
+.date-row label{font-size:15px;font-weight:800}
+.date-row select{padding:8px 12px;border-radius:10px;border:1px solid #9fb3d9;background:#fff;font-size:14px;font-weight:600;color:var(--primary-900);min-width:260px;max-width:100%;cursor:pointer}
+.date-row select:focus-visible{outline:3px solid #5b7cff;outline-offset:2px}
+.date-hint{font-size:12px;font-weight:600;opacity:.85}
 .status{margin-top:14px;padding:13px 16px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.6;background:rgba(255,255,255,0.8);color:#333}
 .status.err{background:#ffe2e2;color:#9b1c1c}
 .status.ok{background:#e3f7e8;color:#14632b}
@@ -96,6 +102,11 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
     <div class="window-note">Upload the <b>Detailed Report</b> export (Warehouse Name, Current Status, Creation Time, Marketplace Order Date, Ideal Delivery End,
       Reached Delivery At, Delivery Pincode, Delivery Lat/Lng, Rider User ID). Orders are split by store using Warehouse Name. The file is read in this browser and is not uploaded anywhere.</div>
 
+    <div class="date-row" id="dateRow" hidden>
+      <label for="dateSel">Creation Date</label>
+      <select id="dateSel"></select>
+      <span class="date-hint">Starts on today on every upload. Pick another date or All dates to rebuild the reports.</span>
+    </div>
     <div class="status" id="dataStatus">No file loaded yet. Upload the Detailed Report CSV to build the reports.</div>
     <div class="status" id="pinStatus" hidden></div>
     <div class="status err" id="errStatus" hidden></div>
@@ -125,9 +136,11 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
       <b>Total Orders</b> counts every order. The slot groups in the KPI report count delivered orders only, so their total is the Delivered number.<br>
       <b>Hour</b> = hour of Creation Time. <b>Order Distance</b> = road km by the shortest driving route from the order's own store (Google Maps, through the Apps Script web app), grouped &lt;3, 3–5 and &gt;5. Distances already found are remembered in this browser, so only new locations are looked up. If a road distance can't be found, straight-line km is used for that order and the status box says how many. In the hourly report, &lt;3 turns <b>green</b> when it is higher than 3–5, and 3–5 turns <b>yellow</b> when it is higher than &lt;3.<br>
       <b>Riders</b> = unique Rider User IDs in the hour. <b>Idle Riders</b> = riders who took orders before and after that hour but none in it.<br>
-      <b>Breach Orders Report</b> = every delivered order that breached, with its Zippee AWB, slot (45, 60, or 120 Min in Malad) and minutes late, listed by creation time. Long Tail orders are marked in red. The <b>copy icon</b> copies the header and order rows as plain cells (only the Delay colours are kept) so you can paste them straight into Excel.<br>
+      <b>Breach Orders Report</b> = every delivered order that breached, with its Zippee AWB, slot (45, 60, or 120 Min in Malad) and minutes late, listed by creation time. Long Tail orders are marked in red. The <b>copy icon</b> copies only the order rows, without the header row or the S. No column (starting from Zippee AWB), as plain cells (only the Delay colours are kept) so you can paste them straight into Excel.<br>
       <b>Pincode Breach Report</b> = breached orders by hour and Delivery Pincode. Malad splits pincodes into West and East, and any pincode not in the usual list is added to <b>West</b> automatically. Other stores show every pincode they delivered to in the file.<br>
-      <b>Hours shown</b> = for today's file, from 07:00 up to the hour the report is made (the time is in each report heading). For an older file, the full day up to 22:00.
+      <b>Consolidated Report</b> = the KPI report for every store side by side, one column per store, plus a <b>Total</b> column for all of them together (shown first). A store gets a column when the sheet's Consolidated row says <b>Yes</b> for it (a missing row counts as Yes) and it has orders in the file. A slot a store doesn't run (120 Min outside Malad) shows <b>–</b>.<br>
+      <b>Creation Date filter</b> = the reports use only the orders whose Creation Date is the date picked in the Creation Date box. It starts on <b>today</b> on every upload (0 orders if the file has none from today). <b>All dates</b> uses every order in the file.<br>
+      <b>Hours shown</b> = for today's date, from 07:00 up to the hour the report is made (the time is in each report heading). For an older file, the full day up to 22:00.
     </div>
 
     <div class="all-actions" id="allActions" hidden>
@@ -150,6 +163,7 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
 const SHEET_URL_DEFAULT="https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0iMEN2NXUcFO1w5NpZ8-UvoaKSWsC9kLAb95lBsgG3VchCyzBSaIB4XT4BHUCVsXapsL3vIz-MegJ/pub?gid=836957642&single=true&output=csv";
 /* Report rows in the sheet, matched on their text (checked in this order) */
 const REPORTS=[
+  {key:"cons",   match:/CONSOLIDAT/i},
   {key:"pin",    match:/PINCODE/i},
   {key:"hourly", match:/HOURLY/i},
   {key:"breach", match:/BREACH\s*ORDERS/i},
@@ -171,6 +185,7 @@ const STORE_EXTRA={
 const DEFAULT_SHEET=[["Darkstore","ZD 1MG Malad","ZD 1MG Rohtas Nagar","ZD 1MG Dwarka"],["Rename","Malad","Rohtas Nagar","Dwarka"],
   ["ZIPPEE <> TATA 1MG REPORT","Yes","Yes","Yes"],["ZIPPEE <> TATA 1MG HOURLY ORDER WISE REPORT","Yes","Yes","Yes"],
   ["ZIPPEE <> TATA 1MG HOURLY BREACH PINCODE WISE REPORT","Yes","No","No"],["ZIPPEE <> TATA 1MG BREACH ORDERS","Yes","Yes","Yes"],
+  ["ZIPPEE <> TATA 1MG CONSOLIDATED REPORT","Yes","Yes","Yes"],
   ["Latitude","19.1894167966443","28.6828","28.6065"],["Longitude","72.8387353346888","77.2843","77.0296"]];
 let STORES=[];
 /* Slot groups from Ideal Delivery End − Marketplace Order Date (minutes).
@@ -216,7 +231,7 @@ function storesFromSheet(rows){
   for(let j=1;j<dk.length;j++){
     const wh=String(dk[j]||"").trim(); if(!wh) continue;
     const name=(rn&&String(rn[j]||"").trim())||wh, norm=normWh(wh), ex=STORE_EXTRA[norm]||{};
-    const reports={kpi:true,hourly:true,pin:true,breach:true};        // a report row missing from the sheet counts as Yes
+    const reports={kpi:true,hourly:true,pin:true,breach:true,cons:true};        // a report row missing from the sheet counts as Yes
     repRows.forEach(({r,rep})=>{reports[rep.key]=/^\s*(yes|y|true|1)\s*$/i.test(String(r[j]||""));});
     const lat=la&&parseFloat(la[j]),lng=lo&&parseFloat(lo[j]);
     out.push({key:norm.toLowerCase(),wh,norm,name,nameNorm:normWh(name),file:name.replace(/[^A-Za-z0-9]/g,"")||norm,
@@ -233,7 +248,8 @@ const ROAD_URL_DEFAULT="https://script.google.com/macros/s/AKfycbwmYJajYXqXGpC3a
 const ROAD_TOKEN="tata1mg-road";
 const ROAD_BATCH=40,ROAD_PARALLEL=2,ROAD_CACHE_MAX=30000;
 const roadUrl=()=>LS.get("tata1mg:roadUrl")||ROAD_URL_DEFAULT;
-const repCount=s=>Object.values(s.reports).filter(Boolean).length;
+/* store's own reports (the Consolidated row only says whether the store gets a column there) */
+const repCount=s=>["kpi","hourly","pin","breach"].filter(k=>s.reports[k]).length;
 /* Read the sheet fresh (so a change in the sheet shows up on the next upload). Falls back to the last copy read in this browser, then to the built-in list. */
 async function loadStores(){
   let rows,from="sheet",why="";
@@ -419,6 +435,42 @@ function kpiModel(orders,meta,s){
   return{id:s.key+"-kpi",file:"KPI",label:"KPI",sheet:s.name+" KPI",title:"ZIPPEE <> TATA 1MG REPORT"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,subtitle:s.name+" store",
     groups:null,head:["S. No","KPI",s.name],align:["c","l","c"],colW:[64,290,120],rows};
 }
+/* ---------- Consolidated report: the KPI report with one column per store, plus a Total column ---------- */
+const ALL_STORES={key:"all",name:"All Stores",file:"All_Stores"};
+function kpiStats(orders){
+  const del=orders.filter(o=>o.status==="DELIVERED"),slot={},st={};
+  SLOTS.forEach(sl=>{const g=del.filter(o=>o.type===sl.key);
+    slot[sl.key]={n:g.length,nb:g.filter(o=>o.breach==="Not Breach").length,br:g.filter(o=>o.breach==="Breach").length,lt:g.filter(o=>o.lt===LT).length};});
+  orders.forEach(o=>{if(o.status) st[o.status]=(st[o.status]||0)+1;});
+  return{fwd:orders.filter(o=>o.ship==="FORWARD").length,del:del.length,slot,st};
+}
+function consolidatedModel(orders,meta,stores){
+  const inStores=orders.filter(o=>stores.some(s=>s.key===o.store));
+  const cols=stores.map(s=>({tot:false,live:slotsFor(s).map(sl=>sl.key),k:kpiStats(orders.filter(o=>o.store===s.key))}));
+  cols.push({tot:true,live:SLOTS.map(sl=>sl.key),k:kpiStats(inStores)});
+  // slot groups live in at least one store (120 Min only while Malad is in the list); "–" where a store doesn't run that slot
+  const slots=SLOTS.filter(sl=>stores.some(s=>slotsFor(s).includes(sl)));
+  const dash=()=>C("–",{cls:"zero"}),pct=(a,b)=>b?a/b:0,tone=(k,v)=>v>0?k:null,rows=[];
+  const add=(no,label,f)=>rows.push({kind:Number.isInteger(+no)?"main":"sub",cells:[C(no),C(label,{cls:"lab"}),
+    ...cols.map(c=>{const x=f(c);if(c.tot) x.cls=(x.cls?x.cls+" ":"")+"key";return x;})]});
+  add("1","Total Orders",c=>C(c.k.fwd));
+  add("2","Delivered",c=>C(c.k.del));
+  add("2.1","Delivery %",c=>C(pct(c.k.del,c.k.fwd),{fmt:"pct"}));
+  slots.forEach((sl,i)=>{
+    const n=String(3+i),on=f=>c=>c.live.includes(sl.key)?f(c.k.slot[sl.key]):dash();
+    add(n,sl.label,on(g=>C(g.n)));
+    add(n+".1","No breach",on(g=>C(g.nb,{tone:tone("good",g.nb)})));
+    add(n+".2","Total Breach",on(g=>C(g.br,{tone:tone("warn",g.br)})));
+    add(n+".3","Breach%",on(g=>{const p=pct(g.br,g.n);return C(p,{fmt:"pct",tone:tone("warn",p)});}));
+    add(n+".4","Long Tail",on(g=>C(g.lt,{tone:tone("bad",g.lt)})));
+    add(n+".5","Long Tail %",on(g=>{const p=pct(g.lt,g.n);return C(p,{fmt:"pct",tone:tone("bad",p)});}));
+  });
+  const extra=Object.keys(cols[cols.length-1].k.st).filter(x=>x!=="DELIVERED"&&!STATUS_ROWS.includes(x)).sort();
+  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(3+slots.length+i),x,c=>C(c.k.st[x]||0)));
+  return{id:"all-cons",file:"Consolidated",label:"Consolidated",sheet:"Consolidated",store:ALL_STORES,
+    title:"ZIPPEE <> TATA 1MG CONSOLIDATED REPORT"+tag(ALL_STORES)+meta.dateLabel+" | "+meta.timeLabel,subtitle:"All stores side by side",
+    groups:null,head:["S. No","KPI",...stores.map(s=>s.name),"Total"],align:["c","l",...cols.map(()=>"c")],colW:[64,290,...cols.map(()=>120)],rows};
+}
 function hourRange(orders,meta){const hs=orders.map(o=>o.hour).filter(h=>h!=null);const end=Math.max(meta.endHour,...hs);return[Math.min(7,end,...hs),end];}
 function hourlyModel(orders,meta,s){
   const[h0,h1]=hourRange(orders,meta);const first={},last={},byHour={};
@@ -531,7 +583,7 @@ function blockHTML(m){
 function renderAll(){
   let h="";
   state.sections.forEach(sec=>{
-    h+='<div class="store-head">'+esc(sec.store.name)+" store<span>"+sec.count+" order(s)</span></div>";
+    h+='<div class="store-head">'+esc(sec.head||sec.store.name+" store")+"<span>"+sec.count+" order(s)</span></div>";
     sec.models.forEach(m=>{h+=blockHTML(m);});
   });
   $("reports").innerHTML=h;
@@ -620,17 +672,17 @@ function save(filename,data){
   setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Saved "+filename);
 }
 const fname=(storeFile,part,ext)=>"Tata1MG_"+storeFile+"_"+state.meta.fileDate+"_"+part+"."+ext;
-/* Copy a report for pasting into Excel: header row + order rows (no title, total or footer).
+/* Copy a report for pasting into Excel: order rows only, from Zippee AWB onwards (no title, header, S. No column, total or footer).
    Plain cells only: no fill, border, font or bold, except the Breach / Long Tail colour in the Delay column.
    The clipboard contents are written directly, so none of the page's own styles are carried along. */
 function copyTable(m){
-  const data=m.rows.filter(r=>r.kind==="row");
+  // order rows only: no header row, and the first column (S. No) is left out
+  const data=m.rows.filter(r=>r.kind==="row").map(r=>r.cells.slice(1));
   const clean=x=>String(x).replace(/[\t\r\n]+/g," ");
-  const tsv=[m.head,...data.map(r=>r.cells.map(c=>c.text))].map(r=>r.map(clean).join("\t")).join("\r\n");
+  const tsv=data.map(r=>r.map(c=>clean(c.text)).join("\t")).join("\r\n");
   const bg={good:"#90EE90",warn:"#FFFF00",bad:"#FF7F7F"};
   const html='<table>'+
-    "<tr>"+m.head.map(h=>"<td>"+esc(h)+"</td>").join("")+"</tr>"+
-    data.map(r=>"<tr>"+r.cells.map(c=>"<td"+(c.tone?' style="background:'+bg[c.tone]+'"':"")+">"+esc(c.text)+"</td>").join("")+"</tr>").join("")+
+    data.map(r=>"<tr>"+r.map(c=>"<td"+(c.tone?' style="background:'+bg[c.tone]+'"':"")+">"+esc(c.text)+"</td>").join("")+"</tr>").join("")+
     "</table>";
   const done=()=>toast("Copied "+data.length+" order(s). Paste into Excel with Ctrl+V");
   // 1st try: a copy event we fill in ourselves (works without clipboard permission, inside the click)
@@ -683,7 +735,11 @@ function dateInfo(orders){
   const a=ds[0],b=ds[ds.length-1];
   return a.getTime()===b.getTime()?{label:f(a),file:fd(a)}:{label:f(a)+" – "+f(b),file:fd(a)+"-"+fd(b)};
 }
-async function load(text,source){
+const keyOf=d=>d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate());
+const keyLabel=k=>k.slice(6,8)+"/"+k.slice(4,6)+"/"+k.slice(0,4);
+const todayKey=()=>{const n=new Date();return n.getFullYear()+pad2(n.getMonth()+1)+pad2(n.getDate());};
+/* keepDate: keep the Creation Date already picked (used when the store list or road link is reloaded). A new upload always starts on today. */
+async function load(text,source,keepDate){
   lastFile={text,name:source};
   setStatus("errStatus","");
   let orders;
@@ -691,13 +747,33 @@ async function load(text,source){
   catch(e){setStatus("errStatus","<b>Couldn't read "+esc(source)+".</b> "+esc(e.message),"err");return;}
   const rd=await addRoadDistances(orders,(d,n)=>setStatus("dataStatus","Getting road distance from Google Maps&hellip; <b>"+d+"</b> of <b>"+n+"</b> new location(s). The first upload of the day takes the longest."));
   orders.forEach(setDistSlot);
-  const di=dateInfo(orders);
+  orders.forEach(o=>{const m=parseDT(o.date);o.dkey=m==null?"":keyOf(new Date(m*60000));});
+  state.all=orders;state.source=source;state.rd=rd;
+  fillDates(keepDate);
+  build();
+}
+/* Creation Date filter: today first, then every date in the file (newest first), then All dates */
+function fillDates(keep){
+  const sel=$("dateSel"),prev=sel.value,cnt={},tk=todayKey();
+  state.all.forEach(o=>{if(o.dkey) cnt[o.dkey]=(cnt[o.dkey]||0)+1;});
+  if(!(tk in cnt)) cnt[tk]=0;
+  const keys=Object.keys(cnt).sort().reverse();
+  sel.innerHTML=keys.map(k=>'<option value="'+k+'">'+(k===tk?"Today – ":"")+keyLabel(k)+" ("+cnt[k]+" order"+(cnt[k]===1?"":"s")+")</option>").join("")+
+    '<option value="all">All dates ('+state.all.length+" order"+(state.all.length===1?"":"s")+")</option>";
+  sel.value=keep&&(prev==="all"||prev in cnt)?prev:tk;
+  $("dateRow").hidden=false;
+}
+/* Build every report from the orders of the Creation Date picked */
+function build(){
+  const pick=$("dateSel").value,all=state.all,source=state.source,rd=state.rd;
+  const orders=pick==="all"?all:all.filter(o=>o.dkey===pick);
+  const di=pick==="all"?dateInfo(all):{label:keyLabel(pick),file:pick};
   state.orders=orders;
-  const now=new Date(),todayKey=now.getFullYear()+pad2(now.getMonth()+1)+pad2(now.getDate());
+  const now=new Date();
   let h12=now.getHours()%12;if(h12===0)h12=12;
   const timeLabel=pad2(h12)+":"+pad2(now.getMinutes())+" "+(now.getHours()>=12?"PM":"AM");
-  // today's file: hours run up to the current hour; an older file: the full day up to 22:00
-  const endHour=di.file===todayKey?now.getHours():22;
+  // today: hours run up to the current hour; an older date: the full day up to 22:00
+  const endHour=di.file===todayKey()?now.getHours():22;
   state.meta={source,dateLabel:di.label,fileDate:di.file,timeLabel,endHour};
 
   // split by store and build that store's reports
@@ -709,17 +785,28 @@ async function load(text,source){
     models.forEach(m=>{state.models[m.id]=m;});
     state.sections.push({store:s,count:so.length,models});
   });
+  const storeSecs=state.sections.slice();
+  // Consolidated report first: every store the sheet says Yes for that has orders in this file
+  const consStores=STORES.filter(s=>s.reports.cons&&orders.some(o=>o.store===s.key));
+  if(consStores.length){
+    const m=consolidatedModel(orders,state.meta,consStores);state.models[m.id]=m;
+    state.sections.unshift({store:ALL_STORES,all:true,head:"All Stores – Consolidated",
+      count:orders.filter(o=>consStores.some(s=>s.key===o.store)).length,models:[m]});
+  }
   renderAll();
   $("allActions").hidden=!state.sections.length;
 
   let cls="ok";
-  let msg="Loaded <b>"+esc(source)+"</b> | <b>"+orders.length+"</b> orders | Report date <b>"+esc(di.label)+"</b> | "+
-    (state.sections.length?state.sections.map(s=>esc(s.store.name)+" <b>"+s.count+"</b>").join(" | "):"no known store found");
+  let msg="Loaded <b>"+esc(source)+"</b> | <b>"+all.length+"</b> orders in the file | Creation Date <b>"+esc(pick==="all"?"All dates ("+di.label+")":di.label)+"</b>: <b>"+orders.length+"</b> orders | "+
+    (storeSecs.length?storeSecs.map(s=>esc(s.store.name)+" <b>"+s.count+"</b>").join(" | "):orders.length?"no known store found":"no orders");
   // orders in each slot group, per store
-  if(state.sections.length) msg+="<br>Slots: "+state.sections.map(sec=>{
+  if(storeSecs.length) msg+="<br>Slots: "+storeSecs.map(sec=>{
     const so=orders.filter(o=>o.store===sec.store.key);
     return esc(sec.store.name)+" "+slotsFor(sec.store).map(sl=>sl.key+" <b>"+so.filter(o=>o.type===sl.key).length+"</b>").join(", ");
   }).join(" | ");
+  if(!orders.length){msg+="<br><b>No orders with this Creation Date in the file.</b> Pick another date in the Creation Date box.";cls="warn";}
+  const noDate=all.filter(o=>!o.dkey).length;
+  if(noDate&&pick!=="all"){msg+="<br><b>"+noDate+"</b> order(s) have no readable Creation Date, so they show only under All dates.";cls="warn";}
   const unknown=orders.filter(o=>!o.store);
   if(unknown.length){
     const names=[...new Set(unknown.map(o=>o.wh||"blank Warehouse Name"))];
@@ -748,7 +835,7 @@ let lastFile=null;
 async function reloadStores(){
   setStatus("storeStatus","Loading the store list from Google Sheets&hellip;");
   await loadStores();
-  if(lastFile) await load(lastFile.text,lastFile.name);       // rebuild the reports already on screen
+  if(lastFile) await load(lastFile.text,lastFile.name,true);  // rebuild the reports already on screen, same Creation Date
 }
 $("sheetUrl").value=sheetUrl();
 $("sheetSave").addEventListener("click",()=>{
@@ -764,8 +851,9 @@ $("roadSave").addEventListener("click",()=>{
   if(v&&!/^https:\/\/script\.google\.com\/.+\/exec\/?$/i.test(v)){toast("Paste the Apps Script Web app link: https://script.google.com/macros/s/…/exec");return;}
   if(v) LS.set("tata1mg:roadUrl",v); else {try{localStorage.removeItem("tata1mg:roadUrl");}catch(e){} $("roadUrl").value=ROAD_URL_DEFAULT;}
   toast(v?"Road distance link saved":"Road distance link removed");
-  if(lastFile) load(lastFile.text,lastFile.name);
+  if(lastFile) load(lastFile.text,lastFile.name,true);
 });
+$("dateSel").addEventListener("change",build);
 loadStores();
 const fi=$("fileInput");
 fi.addEventListener("click",e=>{e.target.value="";});
