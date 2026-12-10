@@ -133,6 +133,7 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
       <b>Time Taken</b> = Reached Delivery At − Marketplace Order Date. <b>Breach</b> = Time Taken is more than the slot's SLA: more than 45 minutes for a 45 Min order, more than 60 minutes for a 60 Min order, or more than 120 minutes for a 120 Min order.<br>
       <b>Long Tail</b> = Time Taken is more than 2× the SLA: more than 90 minutes for a 45 Min order, more than 120 minutes for a 60 Min order, or more than 240 minutes for a 120 Min order. Long Tail orders are also breaches, so <b>Total Breach</b> includes them. <b>Breach%</b> = Total Breach ÷ the slot's delivered orders, and <b>Long Tail %</b> = Long Tail ÷ the slot's delivered orders.<br>
       <b>120 Min Orders in the KPI report</b> = shown only for <b>Malad</b>, where the 120 Min model is live (0 on a day with none). Other stores show 45 Min and 60 Min only.<br>
+      <b>Total Breach (row 3)</b> = the Total Breach of every slot added together (45 + 60 Min, plus 120 Min in Malad), Long Tail included. The slot groups follow it from row 4.<br>
       <b>Total Orders</b> counts every order. The slot groups in the KPI report count delivered orders only, so their total is the Delivered number.<br>
       <b>Hour</b> = hour of Creation Time. <b>Order Distance</b> = road km by the shortest driving route from the order's own store (Google Maps, through the Apps Script web app), grouped &lt;3, 3–5 and &gt;5. Distances already found are remembered in this browser, so only new locations are looked up. If a road distance can't be found, straight-line km is used for that order and the status box says how many. In the hourly report, &lt;3 turns <b>green</b> when it is higher than 3–5, and 3–5 turns <b>yellow</b> when it is higher than &lt;3.<br>
       <b>Riders</b> = unique Rider User IDs in the hour. <b>Idle Riders</b> = riders who took orders before and after that hour but none in it.<br>
@@ -421,8 +422,10 @@ function kpiModel(orders,meta,s){
   const add=(no,label,v,o={})=>rows.push({kind:Number.isInteger(+no)?"main":"sub",cells:[C(no),C(label,{cls:"lab"}),C(v,o)]});
   add("1","Total Orders",fwd);add("2","Delivered",del.length);add("2.1","Delivery %",fwd?del.length/fwd:0,{fmt:"pct"});
   const slots=slotsFor(s);             // Malad: 45, 60, 120 Min. Other stores: 45, 60 Min
+  const allBr=slots.reduce((a,sl)=>a+grp(sl.key).br,0);   // Total Breach of every slot together
+  add("3","Total Breach",allBr,{tone:tone("warn",allBr)});
   slots.forEach((sl,i)=>{
-    const n=String(3+i),g=grp(sl.key);
+    const n=String(4+i),g=grp(sl.key);
     add(n,sl.label,g.n);
     add(n+".1","No breach",g.nb,{tone:tone("good",g.nb)});
     add(n+".2","Total Breach",g.br,{tone:tone("warn",g.br)});
@@ -431,7 +434,7 @@ function kpiModel(orders,meta,s){
     add(n+".5","Long Tail %",g.ltPct,{fmt:"pct",tone:tone("bad",g.ltPct)});
   });
   const extra=[...new Set(orders.map(o=>o.status))].filter(x=>x&&x!=="DELIVERED"&&!STATUS_ROWS.includes(x)).sort();
-  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(3+slots.length+i),x,orders.filter(o=>o.status===x).length));
+  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(4+slots.length+i),x,orders.filter(o=>o.status===x).length));
   return{id:s.key+"-kpi",file:"KPI",label:"KPI",sheet:s.name+" KPI",title:"ZIPPEE <> TATA 1MG REPORT"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,subtitle:s.name+" store",
     groups:null,head:["S. No","KPI",s.name],align:["c","l","c"],colW:[64,290,120],rows};
 }
@@ -456,8 +459,9 @@ function consolidatedModel(orders,meta,stores){
   add("1","Total Orders",c=>C(c.k.fwd));
   add("2","Delivered",c=>C(c.k.del));
   add("2.1","Delivery %",c=>C(pct(c.k.del,c.k.fwd),{fmt:"pct"}));
+  add("3","Total Breach",c=>{const v=c.live.reduce((a,k)=>a+c.k.slot[k].br,0);return C(v,{tone:tone("warn",v)});});
   slots.forEach((sl,i)=>{
-    const n=String(3+i),on=f=>c=>c.live.includes(sl.key)?f(c.k.slot[sl.key]):dash();
+    const n=String(4+i),on=f=>c=>c.live.includes(sl.key)?f(c.k.slot[sl.key]):dash();
     add(n,sl.label,on(g=>C(g.n)));
     add(n+".1","No breach",on(g=>C(g.nb,{tone:tone("good",g.nb)})));
     add(n+".2","Total Breach",on(g=>C(g.br,{tone:tone("warn",g.br)})));
@@ -466,7 +470,7 @@ function consolidatedModel(orders,meta,stores){
     add(n+".5","Long Tail %",on(g=>{const p=pct(g.lt,g.n);return C(p,{fmt:"pct",tone:tone("bad",p)});}));
   });
   const extra=Object.keys(cols[cols.length-1].k.st).filter(x=>x!=="DELIVERED"&&!STATUS_ROWS.includes(x)).sort();
-  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(3+slots.length+i),x,c=>C(c.k.st[x]||0)));
+  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(4+slots.length+i),x,c=>C(c.k.st[x]||0)));
   return{id:"all-cons",file:"Consolidated",label:"Consolidated",sheet:"Consolidated",store:ALL_STORES,
     title:"ZIPPEE <> TATA 1MG CONSOLIDATED REPORT"+tag(ALL_STORES)+meta.dateLabel+" | "+meta.timeLabel,subtitle:"All stores side by side",
     groups:null,head:["S. No","KPI",...stores.map(s=>s.name),"Total"],align:["c","l",...cols.map(()=>"c")],colW:[64,290,...cols.map(()=>120)],rows};
