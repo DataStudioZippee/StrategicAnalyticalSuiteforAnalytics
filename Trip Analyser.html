@@ -1,0 +1,566 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haldiram Trip Analyser</title>
+<meta name="claude:search" content="A trip analyser that reads a trips-detailed CSV export dropped onto it and shows on-time arrivals, delays, a stop-by-stop timeline of expected, forecast and actual arrival times, and data checks such as baselines edited after arrival, overlapping geofences and unexplained gaps. Blue header bar, frosted glass panels on a gradient, numbered KPI tiles, tabs and Excel-style tables. Like a fleet punctuality or route delivery report.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --color-bg:light-dark(#F3F6FA,#101A28);--color-panel:light-dark(#FFFFFF,#16233A);--color-fg:light-dark(#14253A,#E6EDF6);--color-fg-muted:light-dark(#56657A,#9FB0C4);--color-border-line:light-dark(#D6DFEA,#2A3A52);
+ --accent:light-dark(#0059b3,#4ea6d8);--accent-soft:light-dark(#E3EEFA,#1D3150);--kv:light-dark(#003f8c,#7CC4EC);
+ --late:light-dark(#C0392B,#EE7A76);--ok:light-dark(#3E9D5C,#6CC08A);--warn:light-dark(#E0A100,#F0B93A);--grid:light-dark(#E6ECF3,#21304A);
+ --popover:light-dark(#FFFFFF,#1B2A44);--glass:light-dark(rgba(255,255,255,.86),rgba(14,22,36,.86));--glass-line:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.12));
+ --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--cap:12px;--body:13.5px;--head:15.5px;--title:21px;--radius:8px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{font-family:var(--font);font-size:var(--body);line-height:1.45;color:var(--color-fg);min-height:100vh;background:linear-gradient(135deg,#2b5876 0%,#4e4376 50%,#3a7bd5 100%) fixed;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:-1;pointer-events:none}
+.wrap{max-width:1500px;margin:0 auto;padding:12px clamp(10px,2vw,24px) 28px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px;background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;border-radius:12px;padding:10px 18px;box-shadow:0 6px 18px rgba(0,30,80,.3)}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0;flex:1 1 auto}
+.brand small{display:block;font-size:var(--cap);font-weight:400;color:rgba(255,255,255,.82);letter-spacing:0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn-up,.po-btn{display:inline-flex;align-items:center;gap:8px;min-height:34px;background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;border:none;border-radius:var(--radius);padding:6px 12px;font-size:13px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 2px 8px rgba(0,40,100,.25)}
+.btn-up:hover,.po-btn:hover{filter:brightness(1.12)}
+.bar .btn-up{background:#fff;color:#003f8c}
+.btn-up input{position:absolute;width:1px;height:1px;opacity:0}
+.link-btn{font:inherit;background:none;border:none;color:#fff;text-decoration:underline;text-decoration-color:rgba(255,255,255,.7);text-underline-offset:3px;cursor:pointer;padding:4px;min-height:34px;font-size:13px}
+.btn-up:focus-within,.po-btn:focus-visible,.po-tab:focus-visible,.link-btn:focus-visible,.vs-btn:focus-visible,.po-card:focus-visible,.po-kpi:focus-visible{outline:3px solid #4ea6d8;outline-offset:2px}
+#file-status{width:100%;font-size:var(--cap);color:rgba(255,255,255,.85);margin:0}
+@media (max-width:767px){.bar{flex-direction:column;text-align:center}.bar .actions{justify-content:center}}
+.load-error{background:#fde8e8;border-left:5px solid #d64545;color:#1b2a36;border-radius:10px;padding:12px 16px;margin:0 auto 16px;max-width:760px}
+.load-error .msg{font-weight:600;margin:0 0 4px}.load-error .found{margin:0;font-size:var(--cap);color:#4a5563;word-break:break-word}
+.view-switch{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;background:var(--glass);border:1px solid var(--glass-line);border-radius:12px;padding:4px;width:max-content;max-width:100%;box-shadow:0 6px 20px rgba(0,20,60,.2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.vs-btn{font:inherit;font-weight:600;border:none;background:none;padding:6px 14px;min-height:34px;border-radius:9px;cursor:pointer;color:var(--color-fg)}
+.vs-btn[aria-selected="true"]{background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;box-shadow:0 2px 8px rgba(0,40,100,.25)}
+.vs-btn b{display:inline-block;min-width:1.5em;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--late);color:#fff;font-size:12px}
+.drop{background:var(--glass);border:2px dashed #0059b3;border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 12px 40px rgba(0,20,60,.25);padding:clamp(28px,7vw,72px) clamp(16px,5vw,56px);display:grid;gap:14px;justify-items:start;max-width:760px;margin:24px auto;transition:background .15s,border-color .15s}
+.drop h2{font-size:clamp(24px,4vw,34px);line-height:1.15;margin:0;font-weight:600;letter-spacing:-.02em;max-width:22ch}
+.drop p{margin:0;max-width:60ch;color:var(--color-fg-muted)}
+.drop details{font-size:var(--cap);color:var(--color-fg-muted);max-width:62ch}.drop summary{cursor:pointer;color:var(--color-fg)}
+body.dragging .drop{background:rgba(78,166,216,.18);border-style:solid;border-color:#4ea6d8}
+body.dragging main{outline:3px solid #4ea6d8;outline-offset:4px}
+</style>
+</head><body><div class="wrap">
+<div class="bar"><h1 class="brand">Haldiram Trip Analyser<small>Upload the trips-detailed export to see on-time performance, a stop-by-stop timeline and data checks for every trip.</small></h1>
+<div class="actions"><label class="btn-up">Upload trip CSV<input class="file-input" type="file" accept=".csv,text/csv"></label><button class="link-btn" id="use-sample" type="button">Use the 12 Dec 2026 sample</button><button class="btn-up png-btn" data-mode="share" type="button" hidden>WhatsApp image</button></div>
+<p id="file-status" role="status">No file loaded yet.</p></div>
+<div class="load-error" id="load-error" hidden role="alert"><p class="msg"></p><p class="found"></p></div>
+<nav class="view-switch" id="view-switch" hidden aria-label="Views"><button type="button" class="vs-btn" data-view="app" aria-selected="true">Trip performance</button><button type="button" class="vs-btn" data-view="dq" aria-selected="false">Data checks<b id="vs-count"></b></button></nav>
+<section class="drop" id="drop"><h2>Drop your trips-detailed export anywhere on this page</h2>
+<p>Works with the .csv “trips-detailed” export: one row per stop, with trip totals repeated on each row. Files stay in your browser; nothing is uploaded to a server.</p>
+<div class="actions"><label class="btn-up">Upload trip CSV<input class="file-input" type="file" accept=".csv,text/csv"></label></div>
+<details><summary>Columns the file needs</summary><p>Required: Trip, Stop sequence and Stop name. Used when present: Trip status, Trip health at export, Rider name, Route code, Expected arrival / baseline (IST), Expected last edited by ops (IST), Actual arrival / ATA (IST), Retained Google predicted arrival (IST), Predicted arrival / latest forecast (IST), Actual vs Expected - signed minutes, Allowed arrival tolerance (minutes), Live next-stop variance - signed minutes, Stop latitude/longitude, Geofence radius (metres) and Wait at stop (minutes). Dates are read as “12 Dec 2026, 5:11 PM”. A view that needs a missing column shows a dash.</p></details></section>
+
+<style>
+main{background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:14px;padding:clamp(12px,1.8vw,20px);box-shadow:0 12px 40px rgba(0,20,60,.25)}
+.po-title{font-weight:600;font-size:var(--title);margin:0 0 4px;line-height:1.15}
+.po-lede{font-size:var(--head);margin:0 0 4px;max-width:80ch}.po-lede b{font-weight:600}
+.po-note,.po-sub,.po-active,.po-count,.po-kl,.po-fl{color:var(--color-fg-muted);font-size:var(--cap)}
+.po-note{margin:2px 0 12px}
+.po-n{display:inline-block;min-width:1.7em;margin-right:6px;padding:0 4px;border-radius:4px;background:var(--accent-soft);font-size:var(--cap);text-align:center;color:var(--color-fg);font-variant-numeric:tabular-nums}
+.po-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;margin-bottom:12px}
+.po-kpi,.po-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--radius);padding:10px 12px;box-shadow:0 1px 3px rgba(0,30,80,.08)}
+.po-kpi{padding:7px 10px}
+.po-kv{font-weight:700;font-size:var(--title);letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:1px;min-height:1.2em;line-height:1.2;color:var(--kv)}
+.po-kv.bad{color:var(--late)}
+.po-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end}
+.po-f{display:flex;flex-direction:column;gap:2px;flex:1 1 130px}
+.dash-select,.po-input{font:inherit;font-size:13.5px;min-height:34px;padding:5px 8px;border-radius:var(--radius);border:1px solid var(--color-border-line);background:var(--color-panel);color:var(--color-fg);width:100%}
+.po-actions{display:flex;gap:8px;flex-wrap:wrap}
+.po-active{margin:4px 0 8px}
+.po-tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--color-border-line);margin-bottom:10px}
+.po-tab{font:inherit;background:none;border:none;border-bottom:2px solid transparent;padding:5px 10px;min-height:32px;color:var(--color-fg-muted);cursor:pointer}
+.po-tab[aria-selected="true"]{color:var(--color-fg);border-bottom-color:#0059b3}
+.po-h2{font-size:var(--head);font-weight:600;margin:6px 0 10px}
+.po-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.po-wide{grid-column:1/-1}
+.po-card h3{font-size:var(--body);font-weight:600;margin:0 0 2px}
+.po-sub{margin:0 0 6px}
+.po-empty{color:var(--color-fg-muted);font-size:var(--cap);padding:16px 0}
+</style>
+<main id="app" hidden><div class="po">
+<header class="po-head"><p class="po-lede" id="lede">—</p><p class="po-note" id="period"></p></header>
+<div class="po-kpis">
+<div class="po-kpi" id="k1"><div class="po-kl"><span class="po-n">1</span>Trips</div><div class="po-kv" data-k="trips">—</div></div>
+<div class="po-kpi" id="k2"><div class="po-kl"><span class="po-n">2</span>Recorded arrivals</div><div class="po-kv" data-k="graded">—</div></div>
+<div class="po-kpi" id="k3"><div class="po-kl"><span class="po-n">3</span>On-time %</div><div class="po-kv" data-k="pct">—</div></div>
+<div class="po-kpi" id="k4"><div class="po-kl"><span class="po-n">4</span>On-time % without depot &amp; post-arrival edits</div><div class="po-kv" data-k="adj">—</div></div>
+<div class="po-kpi" id="k5"><div class="po-kl"><span class="po-n">5</span>Average delay when late</div><div class="po-kv" data-k="avg">—</div></div>
+<div class="po-kpi" id="k6"><div class="po-kl"><span class="po-n">6</span>Trips late at export</div><div class="po-kv" data-k="lateTrips">—</div></div>
+<div class="po-kpi" id="k7"><div class="po-kl"><span class="po-n">7</span>Next stops running late</div><div class="po-kv" data-k="liveLate">—</div></div>
+<div class="po-kpi" id="k8"><div class="po-kl"><span class="po-n">8</span>Data checks raised</div><div class="po-kv" data-k="checks">—</div></div>
+</div>
+<div class="po-filters">
+<label class="po-f" id="f9"><span class="po-fl"><span class="po-n">9</span>Trip health</span><select class="dash-select" id="f_health"></select></label>
+<label class="po-f" id="f10"><span class="po-fl"><span class="po-n">10</span>Trip status</span><select class="dash-select" id="f_status"></select></label>
+<label class="po-f" id="f11"><span class="po-fl"><span class="po-n">11</span>Rider</span><select class="dash-select" id="f_rider"></select></label>
+<label class="po-f" id="f12"><span class="po-fl"><span class="po-n">12</span>Route</span><select class="dash-select" id="f_route"></select></label>
+<label class="po-f" id="f13"><span class="po-fl"><span class="po-n">13</span>Trip shown in detail</span><select class="dash-select" id="f_trip"></select></label>
+<div class="po-actions"><button id="po-reset" class="po-btn" type="button">Reset filters</button><button id="po-copy" class="po-btn" type="button">Copy stops as CSV</button><button class="po-btn png-btn" data-mode="share" type="button">WhatsApp image</button><button class="po-btn png-btn" data-mode="full" type="button">Full report PNG</button></div></div>
+<p class="po-active" id="active">—</p>
+<nav class="po-tabs" role="tablist"><button class="po-tab" role="tab" type="button" data-tab="timeline" aria-selected="true">Trip timeline</button><button class="po-tab" role="tab" type="button" data-tab="stops" aria-selected="false">Stops</button><button class="po-tab" role="tab" type="button" data-tab="trips" aria-selected="false">All trips</button></nav>
+
+<style>
+#tl{width:100%;display:block;overflow:visible}
+#tl text{font:12px var(--font);fill:var(--color-fg-muted)}#tl .nm{fill:var(--color-fg);font-size:13px;font-weight:600}
+.po-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:var(--cap);color:var(--color-fg-muted)}
+.po-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.po-tip{position:fixed;pointer-events:none;background:var(--popover);border:1px solid var(--color-border-line);box-shadow:0 6px 20px rgba(0,40,90,.18);border-radius:6px;padding:6px 8px;font-size:var(--cap);max-width:280px;z-index:50;color:var(--color-fg)}
+.big{font-size:26px;font-weight:700;line-height:1.1;margin:6px 0 4px}
+.figs{margin:0}.figs div{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--color-border-line);font-size:12.5px}
+.figs dt{color:var(--color-fg-muted)}.figs dd{margin:0;text-align:right;font-weight:600}
+.bars{display:grid;gap:5px;margin-top:4px}
+.br{display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px}
+.br span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br .tr{height:12px;background:var(--grid);border-radius:3px;overflow:hidden}
+.br .fl{height:100%;background:var(--accent);border-radius:3px}.br .fl.bad{background:var(--late)}.br .fl.ok{background:var(--ok)}.br .fl.mute{background:var(--color-fg-muted)}
+.br em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.late{color:var(--late)}.ok{color:var(--ok)}
+</style>
+<section class="po-sec" id="timeline"><h2 class="po-h2" id="tl-h">Trip timeline</h2><div class="po-grid">
+<div class="po-card po-wide" id="c14"><h3><span class="po-n">14</span>Expected vs actual arrival, by stop</h3><p class="po-sub">Each row is a stop. The line runs from Expected to Actual and turns red when late. Point at a mark for its time.</p><svg id="tl" role="img" aria-label="Expected versus actual arrival time for each stop"></svg>
+<div class="po-legend"><span><i style="border:2px solid var(--color-fg)"></i>Expected</span><span><i style="background:var(--color-fg)"></i>Actual (red when late)</span><span><i style="background:var(--color-fg-muted);border-radius:1px;transform:rotate(45deg) scale(.8)"></i>Retained Google forecast</span><span><i style="border:2px dashed var(--late)"></i>Live forecast, not yet arrived</span></div></div>
+<div class="po-card" id="c15"><h3><span class="po-n">15</span>Next stop, live timing</h3><p class="po-sub">Live variance of the next unreached stop at export time.</p><div class="big" id="liveBig">—</div><p class="po-sub" id="liveSub"></p></div>
+<div class="po-card" id="c16"><h3><span class="po-n">16</span>Trip summary</h3><p class="po-sub">Totals as exported, beside the recomputed figures.</p><dl class="figs" id="figs"></dl></div>
+<div class="po-card" id="c17"><h3><span class="po-n">17</span>Delay vs Expected by stop</h3><p class="po-sub">Recorded arrivals; the pending stop shows its live variance.</p><div class="bars" id="b17"></div></div>
+<div class="po-card" id="c18"><h3><span class="po-n">18</span>Google forecast error by stop</h3><p class="po-sub">Minutes between the retained Google forecast and the actual arrival.</p><div class="bars" id="b18"></div></div>
+</div></section>
+
+<style>
+.po-tw{overflow:auto;max-height:440px;border:1px solid #808080}
+.po-table{border-collapse:collapse;width:100%;font-size:var(--cap);font-variant-numeric:tabular-nums;background:#fff;color:#000;font-family:Calibri,Arial,sans-serif}
+.po-table th{position:sticky;top:0;background:#003f8c;color:#fff;font-weight:700;border:1px solid #808080;padding:4px 6px;text-align:center;white-space:nowrap}
+.po-table td{padding:3px 6px;border:1px solid #808080;text-align:center;white-space:nowrap}
+.po-table td.l{text-align:left}
+.po-table td.bad{color:#C0392B;font-weight:700}.po-table td.good{color:#2E7D4A;font-weight:700}
+.po-table small{display:block;color:#56657A;font-size:11px}
+.click tbody tr{cursor:pointer}.click tbody tr:hover td{background:#EEF4FB}.click tbody tr.sel td{background:#E3EEFA}
+.po-search{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}.po-search .po-input{flex:1 1 220px;width:auto}
+</style>
+<section class="po-sec" id="stops" hidden><h2 class="po-h2" id="stops-h">Stops</h2><div class="po-grid">
+<div class="po-card po-wide" id="c19"><h3><span class="po-n">19</span>Stop report</h3><p class="po-sub">One row per stop. Delay is positive when late; “Recomputed” is worked out from the Expected and Actual times.</p><div class="po-tw"><table class="po-table"><thead><tr><th>#</th><th>Stop</th><th>State</th><th>Expected</th><th>Expected source</th><th>Edited by ops</th><th>Actual</th><th>Actual source</th><th>Delay (min)</th><th>Recomputed (min)</th><th>Result</th><th>Google forecast</th><th>Google error (min)</th><th>Wait (min)</th><th>Geofence (m)</th></tr></thead><tbody id="t19"></tbody></table></div></div>
+</div></section>
+
+<section class="po-sec" id="trips" hidden><h2 class="po-h2">All trips</h2><div class="po-grid">
+<div class="po-card po-wide" id="c20"><h3><span class="po-n">20</span>Trip scorecard</h3><p class="po-sub">Trips matching the filters, most behind first. Click a row to show that trip in detail.</p><div class="po-tw"><table class="po-table click"><thead><tr><th>Trip</th><th>Status</th><th>Health</th><th>Rider</th><th>Route</th><th>Started</th><th>Stops done</th><th>On time</th><th>On-time %</th><th>Avg delay when late</th><th>Next stop</th><th>Live variance</th><th>Checks</th></tr></thead><tbody id="t20"></tbody></table></div></div>
+<div class="po-card" id="c21"><h3><span class="po-n">21</span>On-time % by trip</h3><p class="po-sub">Recorded arrivals within tolerance.</p><div class="bars" id="b21"></div></div>
+<div class="po-card" id="c22"><h3><span class="po-n">22</span>Live variance by trip</h3><p class="po-sub">How late each trip’s next stop is running.</p><div class="bars" id="b22"></div></div>
+</div></section>
+</div></main>
+
+<main id="dq" hidden><div class="po">
+<header class="po-head"><h2 class="po-title">Data checks</h2><p class="po-lede" id="dq-lede">—</p>
+<p class="po-note">“Check” items change what the numbers mean; “Note” items are worth knowing. Checks run over every trip in the file, whatever the filters on Trip performance.</p></header>
+<div class="po-kpis">
+<div class="po-kpi" id="d1"><div class="po-kl"><span class="po-n">D1</span>Checks</div><div class="po-kv bad" id="dk1">—</div></div>
+<div class="po-kpi" id="d2"><div class="po-kl"><span class="po-n">D2</span>Notes</div><div class="po-kv" id="dk2">—</div></div>
+<div class="po-kpi" id="d3"><div class="po-kl"><span class="po-n">D3</span>Trips with a check</div><div class="po-kv" id="dk3">—</div></div>
+<div class="po-kpi" id="d4"><div class="po-kl"><span class="po-n">D4</span>Stops affected</div><div class="po-kv" id="dk4">—</div></div>
+</div>
+<div class="po-filters">
+<label class="po-f" id="fd5"><span class="po-fl">Severity</span><select class="dash-select" id="fd_sev"></select></label>
+<label class="po-f" id="fd6"><span class="po-fl">Check</span><select class="dash-select" id="fd_type"></select></label>
+<label class="po-f" id="fd7"><span class="po-fl">Trip</span><select class="dash-select" id="fd_trip"></select></label>
+<div class="po-actions"><button id="dq-reset" class="po-btn" type="button">Reset filters</button><button class="po-btn png-btn" data-mode="full" type="button">Download PNG</button></div></div>
+<p class="po-active" id="dq-active">—</p>
+<div class="po-grid">
+<div class="po-card" id="d8"><h3><span class="po-n">D8</span>Findings by check</h3><p class="po-sub">How often each check fired.</p><div class="bars" id="b_d8"></div></div>
+<div class="po-card" id="d9"><h3><span class="po-n">D9</span>Findings by trip</h3><p class="po-sub">Checks and notes per trip.</p><div class="bars" id="b_d9"></div></div>
+<div class="po-card po-wide" id="d10"><h3><span class="po-n">D10</span>Findings (line level)</h3><p class="po-sub">Search any trip, stop or check.</p><div class="po-search"><input id="dq-search" type="search" class="po-input" placeholder="Search trip, stop, check…" aria-label="Search findings"><span class="po-count" id="dq-count">—</span></div><div class="po-tw"><table class="po-table"><thead><tr><th>Severity</th><th>Check</th><th>Trip</th><th>Stop</th><th>Detail</th></tr></thead><tbody id="t_d10"></tbody></table></div></div>
+</div></div></main>
+<p class="exp-foot" id="exp-foot"></p>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<style>
+.logic-pop{position:fixed;z-index:60;max-width:min(440px,calc(100vw - 16px));background:var(--popover);color:var(--color-fg);border:1px solid var(--color-border-line);border-left:5px solid #003f8c;border-radius:10px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,30,80,.28);pointer-events:none;font-size:13px;line-height:1.45}
+.logic-h{font-weight:700;color:var(--kv);margin-bottom:4px}.logic-p{margin:0 0 6px}
+.logic-lab{font-size:11px;font-weight:700;color:var(--color-fg-muted);margin:6px 0 3px}
+.logic-f{margin:0;font-family:Consolas,"Courier New",monospace;font-size:12.5px;background:var(--color-bg);border:1px solid var(--color-border-line);border-radius:6px;padding:6px 8px;line-height:1.7}
+.logic-cols{display:flex;flex-wrap:wrap;gap:4px}
+.logic-col{display:inline-block;background:var(--accent-soft);color:var(--kv);border:1px solid var(--color-border-line);border-radius:4px;padding:0 5px;font-weight:600;font-size:12px;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.logic-pop{animation:lp .12s ease-out}@keyframes lp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}}
+</style>
+<style>
+body.exporting .wrap{width:1400px;max-width:none;background:linear-gradient(135deg,#2b5876 0%,#4e4376 50%,#3a7bd5 100%)}
+body.exporting main,body.exporting .bar{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.exporting main{background:var(--color-bg)}
+body.exporting .actions,body.exporting .po-filters,body.exporting .po-tabs,body.exporting .view-switch,body.exporting .po-search{display:none!important}
+body.exporting .po-sec{display:block!important}
+body.exporting .brand small,body.exporting #stops-h{display:none}
+body.exporting .po-sec+.po-sec{margin-top:14px}
+body.exporting .po-tw{max-height:none;overflow:visible}
+body.exporting .po-table td{white-space:normal}
+.exp-foot{display:none;color:#fff;font-size:12px;margin-top:10px;opacity:.9}
+body.exporting .exp-foot{display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14253A;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;z-index:70;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+</style>
+<style>
+.sh{position:absolute;left:-20000px;top:0;width:1000px;background:#F3F6FA;color:#14253A;font-family:var(--font);font-size:15px;line-height:1.35;padding:0 0 18px}
+.sh *{box-sizing:border-box}
+.sh-top{background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;padding:16px 26px}
+.sh-top b{display:block;font-size:24px;font-weight:700}.sh-top span{font-size:14px;opacity:.88}
+.sh-in{padding:16px 26px 0;display:grid;gap:12px}
+.sh-lede{font-size:18px;margin:0}.sh-lede b{font-weight:700}
+.sh-k{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sh-k div{background:#fff;border:1px solid #D6DFEA;border-radius:8px;padding:8px 10px}
+.sh-k i{display:block;font-style:normal;font-size:12.5px;color:#56657A;line-height:1.2;min-height:30px}
+.sh-k b{display:block;font-size:24px;font-weight:700;color:#003f8c;margin-top:2px}.sh-k b.bad{color:#C0392B}
+.sh-c{background:#fff;border:1px solid #D6DFEA;border-radius:8px;padding:12px 14px}
+.sh-c h3{margin:0 0 6px;font-size:16px;font-weight:700}
+.sh-row{display:grid;grid-template-columns:1.9fr 1fr;gap:12px}
+.sh table{border-collapse:collapse;width:100%;font-size:13.5px}
+.sh th{background:#003f8c;color:#fff;font-weight:700;padding:4px 7px;white-space:nowrap;border:1px solid #808080;text-align:left}
+.sh td{padding:4px 7px;border:1px solid #B8C2CE;text-align:left;white-space:nowrap}
+.sh td.n{text-align:right;white-space:nowrap}.sh td.bad{color:#C0392B;font-weight:700}.sh td.good{color:#2E7D4A;font-weight:700}
+.sh ul{margin:0;padding:0;list-style:none;display:grid;gap:7px;font-size:14px}
+.sh li b{color:#C0392B}.sh li span{color:#56657A}
+.sh-key{display:flex;gap:16px;font-size:12.5px;color:#56657A;margin-top:4px}
+.sh-foot{font-size:12.5px;color:#56657A;padding:0 26px}
+</style>
+<div class="logic-pop" id="logic" hidden><div class="logic-h"></div><p class="logic-p"></p><div class="logic-lab">Logic</div><p class="logic-f"></p><div class="logic-lab">Columns used</div><div class="logic-cols"></div></div>
+<div class="po-tip" id="tip" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11},MN=Object.keys(MON);
+// Times are kept as IST wall-clock stored as UTC, so display never depends on the viewer's zone.
+const pd=s=>{const m=/^\s*(\d{1,2}) (\w{3}) (\d{4}),\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)\s*$/i.exec(s||'');if(!m||!(m[2] in MON))return null;let h=+m[4]%12;if(/pm/i.test(m[7]))h+=12;return Date.UTC(+m[3],MON[m[2]],+m[1],h,+m[5],+(m[6]||0))};
+const num=s=>{if(s==null||String(s).trim()==='')return null;const n=parseFloat(String(s).replace(/,/g,''));return isNaN(n)?null:n};
+const hm=t=>{const d=new Date(t);let h=d.getUTCHours(),ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(d.getUTCMinutes()).padStart(2,'0')+' '+ap};
+const fmt=t=>{if(t==null)return'';const d=new Date(t);return d.getUTCDate()+' '+MN[d.getUTCMonth()]+', '+hm(t)};
+const dur=m=>{if(m==null)return'';const a=Math.abs(Math.round(m)),h=Math.floor(a/60),r=a%60;return h?h+'h '+String(r).padStart(2,'0')+'m':r+'m'};
+const sdur=m=>m==null?'':(m>0?dur(m)+' late':m<0?dur(m)+' early':'on time');
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
+const dist=(a,b,c,d)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b);const h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+
+function parseCSV(t){t=t.replace(/^﻿/,'');const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';if(row.length>1||row[0]!=='')rows.push(row);row=[]}else f+=c}if(f!==''||row.length){row.push(f);rows.push(row)}if(!rows.length)return{h:[],rows:[]};const h=rows[0].map(x=>x.trim());return{h,rows:rows.slice(1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}}
+
+const C={gen:'Report generated (IST)',scope:'Report scope / filters',cov:'Data coverage',trip:'Trip',status:'Trip status',health:'Trip health at export',sched:'Scheduled start (IST)',start:'Actual trip start (IST)',route:'Route code',routeName:'Route name',rider:'Rider name',vehicle:'Vehicle number',total:'Total stops',arrived:'Stops arrived',skippedN:'Stops skipped',pending:'Stops pending',pct:'Trip on-time arrivals (%)',avgLate:'Trip average delay when late (minutes)',seq:'Stop sequence',name:'Stop name',state:'Stop state',exp:'Expected arrival / baseline (IST)',expSrc:'Expected baseline source',edit:'Expected last edited by ops (IST)',pred:'Predicted arrival / latest forecast (IST)',gret:'Retained Google predicted arrival (IST)',ata:'Actual arrival / ATA (IST)',ataSrc:'Actual arrival source',v:'Actual vs Expected - signed minutes',result:'Recorded arrival result',tol:'Allowed arrival tolerance (minutes)',live:'Live next-stop variance - signed minutes',gerr:'Google forecast absolute error (minutes)',skipped:'Skipped',km:'Approx remaining distance (km)',lat:'Stop latitude',lon:'Stop longitude',rad:'Geofence radius (metres)',wait:'Wait at stop (minutes)',locAt:'Rider location last received (IST)',locAge:'Location age at export (minutes)',locStatus:'Location status at export',stale:'Location used for distance is stale',lost:'Signal lost after (minutes)',lateTh:'Late threshold (minutes)'};
+const TIMES=['gen','sched','start','exp','edit','pred','gret','ata','locAt'],NUMS=['total','arrived','skippedN','pending','pct','avgLate','seq','v','tol','live','gerr','km','lat','lon','rad','wait','locAge','lost','lateTh'];
+const REQ=['trip','seq','name'];
+const norm=r=>{const o={};for(const k in C){const v=r[C[k]];o[k]=TIMES.includes(k)?pd(v):NUMS.includes(k)?num(v):(v??'').trim()}return o};
+
+// Sample: the 12 Dec 2026 TRP-102 export with rider name and vehicle removed.
+const ST={gen:'12 Dec 2026, 5:11 PM',scope:'Active trips',trip:'TRP-102',status:'In progress',health:'Late',sched:'11 Dec 2026, 5:53 PM',start:'11 Dec 2026, 6:02 PM',route:'D11-3',routeName:'VVD',rider:'Sample rider',vehicle:'Sample vehicle',total:'5',arrived:'4',skippedN:'0',pending:'1',pct:'25',avgLate:'391',tol:'5',locAt:'12 Dec 2026, 5:06 PM',locAge:'4',locStatus:'Location recent',stale:'No',lost:'35',lateTh:'15'};
+const SS=[
+{seq:'1',name:'Origin-Zippee Sonipat',state:'Arrived',exp:'11 Dec 2026, 5:53 PM',expSrc:'First Google prediction fallback',gret:'11 Dec 2026, 5:53 PM',ata:'11 Dec 2026, 6:02 PM',ataSrc:'Marked by ops',v:'9',result:'Slightly late',gerr:'9',lat:'29.07277361',lon:'77.06472816',rad:'200',wait:'180'},
+{seq:'2',name:'RO323-Vegas Mall',state:'Arrived',exp:'12 Dec 2026, 7:00 AM',expSrc:'Set by ops',edit:'12 Dec 2026, 11:13 AM',gret:'11 Dec 2026, 11:06 PM',ata:'12 Dec 2026, 7:00 AM',ataSrc:'Marked by ops',v:'0',result:'On time',gerr:'474',lat:'28.6009436',lon:'77.0301448',rad:'200',wait:'90'},
+{seq:'3',name:'RO331-Vegas Showroom',state:'Arrived',exp:'11 Dec 2026, 11:42 PM',expSrc:'Saved baseline (origin not recorded)',gret:'12 Dec 2026, 12:36 AM',ata:'12 Dec 2026, 7:01 AM',ataSrc:'GPS geofence',v:'439',result:'Late',gerr:'385',lat:'28.6006049',lon:'77.0298081',rad:'200',wait:'90'},
+{seq:'4',name:'RO372-Dwarka Sector-13',state:'Arrived',exp:'12 Dec 2026, 1:16 AM',expSrc:'Saved baseline (origin not recorded)',gret:'12 Dec 2026, 12:59 PM',ata:'12 Dec 2026, 1:23 PM',ataSrc:'GPS geofence',v:'726',result:'Late',gerr:'23',lat:'28.5964802',lon:'77.0362767',rad:'200',wait:'90'},
+{seq:'5',name:'Origin-Zippee Sonipat',state:'Heading here',exp:'12 Dec 2026, 4:05 AM',expSrc:'Saved baseline (origin not recorded)',pred:'12 Dec 2026, 5:44 PM',gret:'12 Dec 2026, 5:44 PM',result:'Not graded - arrival not recorded',live:'819',km:'30.4',lat:'29.07277361',lon:'77.06472816',rad:'200',wait:'0'}];
+const SAMPLE=SS.map(s=>Object.fromEntries(Object.entries({...ST,...s}).map(([k,v])=>[C[k],v])));
+
+let trips=[],meta={},cur=null,isSample=false,lastK={};
+const F={health:'',status:'',rider:'',route:''},DF={sev:'',type:'',trip:''};
+
+function analyse(t){
+  const S=t.stops,fl=[];t.flags=fl;
+  const add=(sev,stop,title,body)=>fl.push({sev,trip:t.trip,stop,title,body});
+  let prevExp=null,prevArr=null;const names={};
+  S.forEach((s,i)=>{
+    const tol=s.tol??5;
+    s.calc=s.exp!=null&&s.ata!=null?Math.round((s.ata-s.exp)/60000):null;
+    s.var=s.v??s.calc;
+    s.graded=s.exp!=null&&s.ata!=null&&!/not graded/i.test(s.result);
+    s.late=s.graded&&s.var>tol;
+    s.editedAfter=s.edit!=null&&s.ata!=null&&s.edit>s.ata;
+    if(s.editedAfter)add('Check',s,'Expected changed after arrival',`Ops edited Expected at ${fmt(s.edit)}, after the ${fmt(s.ata)} arrival`+(s.exp===s.ata?', and set it to exactly the arrival time. This stop counts as on time only because of that edit.':'. Its on-time grade may not reflect the original plan.'));
+    if(prevExp&&s.exp!=null&&s.exp<prevExp.exp)add('Check',s,'Expected times out of order',`Expected ${fmt(s.exp)} is earlier than stop ${prevExp.seq}’s ${fmt(prevExp.exp)}. Editing one baseline did not move the ones after it.`);
+    if(s.exp!=null)prevExp=s;
+    if(s.calc!=null&&s.v!=null&&Math.abs(s.calc-s.v)>=1)add('Note',s,'Delay doesn’t match the times shown',`Export says ${s.v} min; ${fmt(s.exp)} → ${fmt(s.ata)} is ${s.calc} min. Probably seconds hidden in the timestamps.`);
+    if(s.gret!=null&&s.ata!=null&&s.gerr!=null){const g=Math.abs(Math.round((s.ata-s.gret)/60000));if(Math.abs(g-s.gerr)>=1)add('Note',s,'Google error doesn’t match the times shown',`Export says ${s.gerr} min; the times give ${g} min.`)}
+    if(i===0&&s.graded)add('Note',s,'Depot departure graded as an arrival',`Leaving the depot ${sdur(s.var)} counts toward on-time %. Departure punctuality is usually measured separately.`);
+    if(/not recorded/i.test(s.expSrc))s.unknownSrc=true;
+    names[s.name]=(names[s.name]||0)+1;
+    const p=S[i-1];
+    if(p&&p.lat!=null&&s.lat!=null&&p.name!==s.name){const d=dist(p.lat,p.lon,s.lat,s.lon);if(d<(p.rad??200)+(s.rad??200))add('Check',s,'Geofences overlap',`${p.name} and ${s.name} are ${Math.round(d)} m apart with ${p.rad??200} m and ${s.rad??200} m geofences, so one visit can record both arrivals`+(p.ata&&s.ata?` (here ${Math.round(Math.abs(s.ata-p.ata)/60000)} min apart).`:'.'))}
+    if(s.ata!=null&&prevArr&&prevArr.lat!=null&&s.lat!=null){const km=dist(prevArr.lat,prevArr.lon,s.lat,s.lon)/1000;const gap=(s.ata-prevArr.ata)/60000-(prevArr.wait??0);const extra=gap-km*1.35/30*60;if(extra>90)add('Check',s,'Long unexplained gap',`${dur(gap+(prevArr.wait??0))} between arriving at ${prevArr.name} and ${s.name} (${km.toFixed(1)} km straight-line, ${prevArr.wait??0} min planned wait). About ${dur(extra)} more than the drive needs.`)}
+    if(s.ata!=null)prevArr=s;
+  });
+  const unk=S.filter(s=>s.unknownSrc);if(unk.length)add('Note',null,'Baseline source not recorded',`${unk.length} of ${S.length} stops have “Saved baseline (origin not recorded)”, so it is unknown whether ops or Google set them.`);
+  for(const n in names)if(names[n]>1)add('Note',null,'Same stop name used twice',`“${n}” appears ${names[n]} times, so “Next unreached stop” can be ambiguous. Show the sequence number with it.`);
+  if(/yes/i.test(t.stale)||(t.locAge!=null&&t.lost!=null&&t.locAge>t.lost&&/progress/i.test(t.status)))add('Check',null,'Rider location is stale',`Last location ${fmt(t.locAt)}, ${t.locAge} min old at export. Remaining distance and live timing use an old position.`);
+  const g=S.filter(s=>s.graded);t.graded=g.length;t.onTime=g.filter(s=>!s.late).length;
+  const late=g.filter(s=>s.late);t.lateN=late.length;t.lateSum=late.reduce((a,s)=>a+s.var,0);
+  const adj=g.filter(s=>s!==S[0]&&!s.editedAfter);t.adjN=adj.length;t.adjOn=adj.filter(s=>!s.late).length;
+  t.nextStop=S.find(s=>s.live!=null)||S.find(s=>s.ata==null&&!/yes/i.test(s.skipped));t.liveVar=t.nextStop?.live??null;
+  t.checks=fl.filter(f=>f.sev==='Check').length;
+}
+
+function load(raw,h,name){
+  const err=$('load-error');err.hidden=true;
+  const miss=REQ.filter(k=>!h.includes(C[k]));
+  if(miss.length){err.hidden=false;err.querySelector('.msg').textContent=`This file is missing ${miss.map(k=>'“'+C[k]+'”').join(', ')}.`;err.querySelector('.found').textContent='Columns found: '+(h.join(', ')||'none');return}
+  const rows=raw.map(norm).filter(r=>r.trip);
+  if(!rows.length){err.hidden=false;err.querySelector('.msg').textContent='No trip rows found in this file.';err.querySelector('.found').textContent='';return}
+  const by=new Map();for(const r of rows){if(!by.has(r.trip))by.set(r.trip,[]);by.get(r.trip).push(r)}
+  meta={gen:rows[0].gen,scope:rows[0].scope,cov:rows[0].cov,name};
+  trips=[...by.values()].map(st=>{st.sort((a,b)=>(a.seq??0)-(b.seq??0));const t={...st[0],stops:st};analyse(t);return t});
+  const rank=x=>/late/i.test(x)?0:/risk|warn/i.test(x)?1:2;
+  trips.sort((a,b)=>rank(a.health)-rank(b.health)||(b.liveVar??-1e9)-(a.liveVar??-1e9));
+  Object.keys(F).forEach(k=>F[k]='');Object.keys(DF).forEach(k=>DF[k]='');cur=trips[0].trip;
+  $('file-status').textContent=`${name} · ${trips.length} trip${trips.length>1?'s':''}, ${rows.length} stop rows`+(meta.gen?` · exported ${fmt(meta.gen)} IST`:'');
+  $('drop').hidden=true;$('view-switch').hidden=false;document.querySelector('.bar .png-btn').hidden=false;showView(view);
+  fillSelects();renderApp();renderDQ();
+}
+
+const opts=(sel,vals,all,v)=>{sel.innerHTML=`<option value="">${esc(all)}</option>`+vals.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');sel.value=v};
+const uniq=a=>[...new Set(a.filter(Boolean))].sort();
+function fillSelects(){
+  opts($('f_health'),uniq(trips.map(t=>t.health)),'All health',F.health);
+  opts($('f_status'),uniq(trips.map(t=>t.status)),'All statuses',F.status);
+  opts($('f_rider'),uniq(trips.map(t=>t.rider)),'All riders',F.rider);
+  opts($('f_route'),uniq(trips.map(t=>t.route)),'All routes',F.route);
+  const fl=trips.flatMap(t=>t.flags);
+  opts($('fd_sev'),['Check','Note'],'Checks and notes',DF.sev);
+  opts($('fd_type'),uniq(fl.map(f=>f.title)),'All checks',DF.type);
+  opts($('fd_trip'),uniq(fl.map(f=>f.trip)),'All trips',DF.trip);
+}
+const filtered=()=>trips.filter(t=>(!F.health||t.health===F.health)&&(!F.status||t.status===F.status)&&(!F.rider||t.rider===F.rider)&&(!F.route||t.route===F.route));
+
+const bars=(el,items,o={})=>{if(!items.length){el.innerHTML='<p class="po-empty">Nothing to show for this selection.</p>';return}const mx=Math.max(...items.map(i=>Math.abs(i.v)),1);el.innerHTML=items.map(i=>`<div class="br"><span title="${esc(i.label)}">${esc(i.label)}</span><div class="tr"><div class="fl ${i.cls||''}" style="width:${Math.max(i.v?2:0,Math.abs(i.v)/(o.max||mx)*100)}%"></div></div><em class="${i.tcls||''}">${esc(i.text)}</em></div>`).join('')};
+
+function renderApp(){
+  const T=filtered();
+  if(!T.find(t=>t.trip===cur))cur=T[0]?.trip??null;
+  opts($('f_trip'),T.map(t=>t.trip),T.length?'—':'No trips match',cur||'');$('f_trip').options[0].hidden=true;
+  const all=T.flatMap(t=>t.stops),g=all.filter(s=>s.graded),late=g.filter(s=>s.late);
+  const adjN=T.reduce((a,t)=>a+t.adjN,0),adjOn=T.reduce((a,t)=>a+t.adjOn,0);
+  const liveLate=T.filter(t=>t.liveVar!=null&&t.liveVar>(t.lateTh??15));
+  const checks=T.reduce((a,t)=>a+t.checks,0);
+  const K={trips:T.length,graded:g.length,pct:pct(g.length-late.length,g.length),adj:pct(adjOn,adjN),avg:late.length?dur(late.reduce((a,s)=>a+s.var,0)/late.length):'—',lateTrips:T.filter(t=>/late/i.test(t.health)).length,liveLate:liveLate.length,checks};
+  lastK=K;
+  document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;e.textContent=K[k];e.classList.toggle('bad',(k==='pct'&&g.length&&(g.length-late.length)/g.length<.5)||(k==='adj'&&adjN&&adjOn/adjN<.5)||(k==='checks'&&checks>0))});
+  const worst=[...T].filter(t=>t.liveVar!=null).sort((a,b)=>b.liveVar-a.liveVar)[0];
+  $('lede').innerHTML=g.length?`Of <b>${g.length}</b> recorded arrivals, <b>${late.length}</b> were late (<b>${esc(pct(late.length,g.length))}</b>) across <b>${T.length}</b> trip${T.length>1?'s':''}`+(worst&&worst.liveVar>0?`; <b>${esc(worst.trip)}</b> is furthest behind, its next stop running <b>${esc(dur(worst.liveVar))}</b> late.`:'.'):`<b>${T.length}</b> trip${T.length===1?'':'s'} match, with no recorded arrivals yet.`;
+  $('period').textContent=[meta.gen&&`Export of ${fmt(meta.gen)} IST`,meta.scope,'On time = recorded arrival no later than Expected + allowed tolerance; skipped and pending stops are left out.'].filter(Boolean).join(' · ');
+  const act=Object.entries({Health:F.health,Status:F.status,Rider:F.rider,Route:F.route}).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`);
+  $('active').textContent=(act.length?'Filtered to '+act.join(', '):'Showing all trips')+` · ${T.length} of ${trips.length} trips`+(isSample?' · Sample data: the 12 Dec TRP-102 export with rider and vehicle removed.':'');
+  renderTrip();renderTrips(T);
+}
+
+function renderTrip(){
+  const t=trips.find(x=>x.trip===cur);
+  ['c14','c15','c16','c17','c18','c19'].forEach(id=>$(id).style.opacity=t?1:.5);
+  if(!t){$('tl').innerHTML='';$('t19').innerHTML='';$('figs').innerHTML='';$('liveBig').textContent='—';$('liveSub').textContent='';bars($('b17'),[]);bars($('b18'),[]);return}
+  const head=`${t.trip} · ${t.status||'—'}`+(t.route?` · Route ${t.route} ${t.routeName}`:'')+(t.rider?` · ${t.rider}`:'');
+  $('tl-h').textContent=head;$('stops-h').textContent=head;
+  const nx=t.nextStop;
+  $('liveBig').innerHTML=nx?`<span class="${(t.liveVar??0)>0?'late':'ok'}">${esc(t.liveVar!=null?sdur(t.liveVar):'—')}</span>`:'<span class="ok">Trip done</span>';
+  $('liveSub').textContent=nx?`Stop ${nx.seq}, ${nx.name} · expected ${fmt(nx.exp)}${nx.pred?`, forecast ${fmt(nx.pred)}`:''}${nx.km!=null?` · ${nx.km} km straight-line to go`:''}${t.locAge!=null?` · location ${t.locAge} min old`:''}`:'All stops reached or skipped.';
+  const D=[['Trip health',t.health],['Scheduled / started',`${fmt(t.sched)||'—'} / ${fmt(t.start)||'—'}`],['On-time %, exported',t.pct!=null?t.pct+'%':'—'],['On time, recomputed',t.graded?`${t.onTime} of ${t.graded}`:'—'],['Without depot & post-arrival edits',t.adjN?`${t.adjOn} of ${t.adjN}`:'—'],['Avg delay when late',t.avgLate!=null?dur(t.avgLate):t.lateN?dur(t.lateSum/t.lateN):'—'],['Stops arrived / skipped / pending',`${t.arrived??'—'} / ${t.skippedN??'—'} / ${t.pending??'—'}`],['Data checks',String(t.checks)]];
+  $('figs').innerHTML=D.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+  bars($('b17'),t.stops.filter(s=>s.var!=null&&s.graded||s.live!=null).map(s=>{const v=s.graded?s.var:s.live;const lt=v>(s.tol??5);return{label:`${s.seq}. ${s.name}`,v,cls:lt?'bad':'ok',tcls:lt?'late':'ok',text:sdur(v)+(s.graded?'':' (live)')}}));
+  bars($('b18'),t.stops.filter(s=>s.gerr!=null).map(s=>({label:`${s.seq}. ${s.name}`,v:s.gerr,cls:s.gerr>(s.tol??5)?'mute':'ok',text:dur(s.gerr)})));
+  $('t19').innerHTML=t.stops.map(s=>`<tr><td>${esc(s.seq)}</td><td class="l">${esc(s.name)}</td><td>${esc(s.state)}</td><td>${esc(fmt(s.exp))}</td><td class="l">${esc(s.expSrc)}</td><td class="${s.editedAfter?'bad':''}">${esc(fmt(s.edit))}</td><td>${esc(fmt(s.ata))}</td><td>${esc(s.ataSrc)}</td><td class="${s.late?'bad':s.graded?'good':''}">${esc(s.v??(s.live!=null?s.live+' (live)':''))}</td><td>${esc(s.calc??'')}</td><td>${esc(s.result.replace(/ - .*/,''))}</td><td>${esc(fmt(s.gret))}</td><td>${esc(s.gerr??'')}</td><td>${esc(s.wait??'')}</td><td>${esc(s.rad??'')}</td></tr>`).join('');
+  drawTL();
+}
+
+function renderTrips(T){
+  $('t20').innerHTML=T.length?T.map(t=>`<tr data-trip="${esc(t.trip)}" class="${t.trip===cur?'sel':''}" tabindex="0"><td class="l"><b>${esc(t.trip)}</b></td><td>${esc(t.status)}</td><td class="${/late/i.test(t.health)?'bad':''}">${esc(t.health)}</td><td class="l">${esc(t.rider)}</td><td>${esc((t.route+' '+t.routeName).trim())}</td><td>${esc(fmt(t.start))}</td><td>${t.stops.filter(s=>s.ata!=null).length} / ${t.stops.length}</td><td>${t.graded?`${t.onTime} of ${t.graded}`:''}</td><td>${esc(t.graded?pct(t.onTime,t.graded):'')}</td><td>${esc(t.lateN?dur(t.lateSum/t.lateN):'')}</td><td class="l">${esc(t.nextStop?t.nextStop.seq+'. '+t.nextStop.name:'')}</td><td class="${(t.liveVar??0)>0?'bad':''}">${esc(t.liveVar!=null?sdur(t.liveVar):'')}</td><td class="${t.checks?'bad':''}">${t.checks||''}</td></tr>`).join(''):'<tr><td colspan="13">No trips match these filters.</td></tr>';
+  bars($('b21'),T.filter(t=>t.graded).map(t=>{const p=t.onTime/t.graded;return{label:t.trip,v:p*100,cls:p<.5?'bad':'ok',text:Math.round(p*100)+'%'}}),{max:100});
+  bars($('b22'),T.filter(t=>t.liveVar!=null).sort((a,b)=>b.liveVar-a.liveVar).map(t=>({label:t.trip,v:t.liveVar,cls:t.liveVar>(t.lateTh??15)?'bad':'ok',tcls:t.liveVar>0?'late':'ok',text:sdur(t.liveVar)})));
+}
+
+const LIVEC={grid:'var(--grid)',ink:'var(--color-fg)',mute:'var(--color-fg-muted)',late:'var(--late)',acc:'var(--accent)',panel:'var(--color-panel)',font:'inherit',fs:12,nfs:13,rh:40};
+function tlMarkup(t,W,c){
+  const S=t.stops,top=c.rh>40?34:28,rh=c.rh,pl=4,pr=14,H=top+S.length*rh;
+  const ts=S.flatMap(s=>[s.exp,s.ata,s.gret,s.ata==null?s.pred:null]).filter(x=>x!=null);
+  if(!ts.length)return{o:'',H:0};
+  let t0=Math.min(...ts),t1=Math.max(...ts);if(t1-t0<36e5){t0-=18e5;t1+=18e5}const pad=(t1-t0)*.03;t0-=pad;t1+=pad;
+  const x=v=>pl+(v-t0)/(t1-t0)*(W-pl-pr);
+  const step=[15,30,60,120,180,360,720,1440].map(m=>m*6e4).find(st=>(t1-t0)/st<=Math.max(2,W/95))||864e5;
+  const tx=(fill,fs,fw)=>`fill="${fill}" font-family="${c.font}" font-size="${fs}" font-weight="${fw}"`;
+  const lr=c.rh>40?7:6,ly0=c.rh>40?Math.round(rh*.7):27,ny=c.rh>40?Math.round(rh*.32):12;
+  let o='';
+  for(let v=Math.ceil(t0/step)*step;v<=t1;v+=step){const d=new Date(v),mid=d.getUTCHours()===0&&d.getUTCMinutes()===0,lab=mid?d.getUTCDate()+' '+MN[d.getUTCMonth()]:hm(v).replace(':00','');o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${top-8}" y2="${H}" stroke="${c.grid}"/><text x="${x(v)}" y="${top-14}" text-anchor="middle" ${mid?tx(c.ink,c.fs,600):tx(c.mute,c.fs,400)}>${esc(lab)}</text>`}
+  S.forEach((s,i)=>{
+    const y=top+i*rh,ly=y+ly0,tol=s.tol??5,name=`${s.seq}. ${s.name}`;
+    o+=`<text class="nm" x="${pl}" y="${y+ny}" ${tx(c.ink,c.nfs,600)}>${esc(name)}<tspan dx="8" ${tx(c.mute,c.nfs,400)}>${esc(s.state)}${s.v!=null?' · '+esc(sdur(s.v)):s.live!=null?' · '+esc(sdur(s.live))+' (live)':''}</tspan></text>`;
+    const end=s.ata??s.pred;
+    if(s.exp!=null&&end!=null){const lt=(s.ata!=null?s.var:s.live??0)>tol;o+=`<line x1="${x(s.exp)}" x2="${x(end)}" y1="${ly}" y2="${ly}" stroke="${lt?c.late:c.acc}" stroke-width="3"${s.ata==null?' stroke-dasharray="5 4"':''}/>`}
+    if(s.gret!=null){const gx=x(s.gret),r=lr-1;o+=`<rect x="${gx-r}" y="${ly-r}" width="${2*r}" height="${2*r}" transform="rotate(45 ${gx} ${ly})" fill="${c.mute}" data-tip="${esc(name+' — retained Google forecast '+fmt(s.gret))}"/>`}
+    if(s.exp!=null)o+=`<circle cx="${x(s.exp)}" cy="${ly}" r="${lr}" fill="${c.panel}" stroke="${c.ink}" stroke-width="2" data-tip="${esc(name+' — expected '+fmt(s.exp)+(s.expSrc?' ('+s.expSrc+')':''))}"/>`;
+    if(s.ata!=null)o+=`<circle cx="${x(s.ata)}" cy="${ly}" r="${lr}" fill="${s.late?c.late:c.ink}" data-tip="${esc(name+' — arrived '+fmt(s.ata)+(s.ataSrc?' ('+s.ataSrc+')':'')+(s.var!=null?', '+sdur(s.var):''))}"/>`;
+    else if(s.pred!=null)o+=`<circle cx="${x(s.pred)}" cy="${ly}" r="${lr}" fill="${c.panel}" stroke="${c.late}" stroke-width="2" stroke-dasharray="3 2" data-tip="${esc(name+' — live forecast '+fmt(s.pred)+(s.live!=null?', '+sdur(s.live):''))}"/>`;
+  });
+  return{o,H};
+}
+function drawTL(){
+  const t=trips.find(x=>x.trip===cur),svg=$('tl');if(!t||!svg.getBoundingClientRect().width)return;
+  const W=svg.clientWidth||600,{o,H}=tlMarkup(t,W,LIVEC);
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);svg.innerHTML=o;
+}
+
+function renderDQ(){
+  const all=trips.flatMap(t=>t.flags);
+  const q=$('dq-search').value.trim().toLowerCase();
+  const fl=all.filter(f=>(!DF.sev||f.sev===DF.sev)&&(!DF.type||f.title===DF.type)&&(!DF.trip||f.trip===DF.trip));
+  const ch=fl.filter(f=>f.sev==='Check');
+  $('dk1').textContent=ch.length;$('dk2').textContent=fl.length-ch.length;
+  $('dk3').textContent=new Set(ch.map(f=>f.trip)).size+' / '+trips.length;
+  $('dk4').textContent=new Set(fl.filter(f=>f.stop).map(f=>f.trip+'|'+f.stop.seq)).size;
+  const ac=all.filter(f=>f.sev==='Check').length;$('vs-count').textContent=ac||'';$('vs-count').hidden=!ac;
+  $('dq-lede').innerHTML=all.length?`<b>${ac}</b> check${ac===1?'':'s'} and <b>${all.length-ac}</b> note${all.length-ac===1?'':'s'} across <b>${trips.length}</b> trip${trips.length>1?'s':''}`+(ac?'. Read the checks before quoting on-time figures.':'.'):'Nothing unusual found in this file.';
+  const act=Object.entries({Severity:DF.sev,Check:DF.type,Trip:DF.trip}).filter(([,v])=>v).map(([k,v])=>`${k}: ${v}`);
+  $('dq-active').textContent=(act.length?'Filtered to '+act.join(', '):'Showing all findings')+` · ${fl.length} of ${all.length}`;
+  const cnt=(arr,key)=>{const m={};arr.forEach(f=>{const k=key(f);m[k]=m[k]||{c:0,n:0};m[k][f.sev==='Check'?'c':'n']++});return Object.entries(m).sort((a,b)=>(b[1].c+b[1].n)-(a[1].c+a[1].n))};
+  bars($('b_d8'),cnt(fl,f=>f.title).map(([k,v])=>({label:k,v:v.c+v.n,cls:v.c?'bad':'mute',text:String(v.c+v.n)})));
+  bars($('b_d9'),cnt(fl,f=>f.trip).map(([k,v])=>({label:k,v:v.c+v.n,cls:v.c?'bad':'mute',text:`${v.c} check${v.c===1?'':'s'}, ${v.n} note${v.n===1?'':'s'}`})));
+  const rows=fl.filter(f=>!q||[f.trip,f.title,f.body,f.stop?.name].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.sev==='Check'?0:1)-(b.sev==='Check'?0:1));
+  $('dq-count').textContent=`${rows.length} finding${rows.length===1?'':'s'}`;
+  $('t_d10').innerHTML=rows.length?rows.map(f=>`<tr><td class="${f.sev==='Check'?'bad':''}">${f.sev}</td><td class="l">${esc(f.title)}</td><td>${esc(f.trip)}</td><td class="l">${esc(f.stop?f.stop.seq+'. '+f.stop.name:'Whole trip')}</td><td class="l" style="white-space:normal;min-width:320px">${esc(f.body)}</td></tr>`).join(''):'<tr><td colspan="5">No findings for this selection.</td></tr>';
+}
+
+let view='app';
+function showView(v){view=v;['app','dq'].forEach(id=>$(id).hidden=id!==v||!trips.length);document.querySelectorAll('.vs-btn').forEach(b=>b.setAttribute('aria-selected',b.dataset.view===v?'true':'false'));if(v==='app')drawTL()}
+document.querySelectorAll('.vs-btn').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.querySelectorAll('.po-tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.po-sec').forEach(s=>s.hidden=s.id!==b.dataset.tab);document.querySelectorAll('.po-tab').forEach(x=>x.setAttribute('aria-selected',x===b?'true':'false'));drawTL()}));
+[['f_health','health'],['f_status','status'],['f_rider','rider'],['f_route','route']].forEach(([id,k])=>$(id).addEventListener('change',e=>{F[k]=e.target.value;renderApp()}));
+$('f_trip').addEventListener('change',e=>{cur=e.target.value;renderApp()});
+$('po-reset').addEventListener('click',()=>{Object.keys(F).forEach(k=>F[k]='');fillSelects();renderApp()});
+[['fd_sev','sev'],['fd_type','type'],['fd_trip','trip']].forEach(([id,k])=>$(id).addEventListener('change',e=>{DF[k]=e.target.value;renderDQ()}));
+$('dq-reset').addEventListener('click',()=>{Object.keys(DF).forEach(k=>DF[k]='');$('dq-search').value='';fillSelects();renderDQ()});
+$('dq-search').addEventListener('input',renderDQ);
+$('t20').addEventListener('click',e=>{const tr=e.target.closest('tr[data-trip]');if(!tr)return;cur=tr.dataset.trip;renderApp();document.querySelector('.po-tab[data-tab=timeline]').click();$('app').scrollIntoView({behavior:'smooth'})});
+$('t20').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.closest('tr[data-trip]')?.click()});
+$('po-copy').addEventListener('click',async e=>{const t=trips.find(x=>x.trip===cur);if(!t)return;const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const h=['Trip','#','Stop','State','Expected','Actual','Delay (min)','Recomputed (min)','Result','Google forecast','Google error (min)'];const txt=[h,...t.stops.map(s=>[t.trip,s.seq,s.name,s.state,fmt(s.exp),fmt(s.ata),s.v??'',s.calc??'',s.result,fmt(s.gret),s.gerr??''])].map(r=>r.map(q).join(',')).join('\n');const b=e.currentTarget,old=b.textContent;try{await navigator.clipboard.writeText(txt);b.textContent='Copied'}catch(_){b.textContent='Copy blocked here'}setTimeout(()=>b.textContent=old,1600)});
+
+function readFile(f){if(!f)return;const r=new FileReader();r.onload=()=>{const p=parseCSV(r.result);isSample=false;load(p.rows,p.h,f.name)};r.onerror=()=>{const e=$('load-error');e.hidden=false;e.querySelector('.msg').textContent='Could not read that file.'};r.readAsText(f)}
+document.querySelectorAll('.file-input').forEach(i=>i.addEventListener('change',e=>{readFile(e.target.files[0]);e.target.value=''}));
+$('use-sample').addEventListener('click',()=>{isSample=true;load(SAMPLE,Object.values(C),'Sample file')});
+let dc=0;
+addEventListener('dragenter',e=>{e.preventDefault();dc++;document.body.classList.add('dragging')});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;document.body.classList.remove('dragging')}});
+addEventListener('drop',e=>{e.preventDefault();dc=0;document.body.classList.remove('dragging');readFile(e.dataTransfer.files[0])});
+
+const tip=$('tip');
+$('tl').addEventListener('pointermove',e=>{const d=e.target.dataset?.tip;if(!d){tip.hidden=true;return}tip.textContent=d;tip.hidden=false;const w=tip.offsetWidth;tip.style.left=Math.min(e.clientX+12,innerWidth-w-8)+'px';tip.style.top=(e.clientY+14)+'px'});
+$('tl').addEventListener('pointerleave',()=>tip.hidden=true);
+const ro=new ResizeObserver(()=>drawTL());ro.observe($('tl'));
+
+/* Hover "logic" popover: every KPI, filter and card, using the export's own column names */
+const EXP='[Expected arrival / baseline (IST)]',ATA='[Actual arrival / ATA (IST)]',SV='[Actual vs Expected - signed minutes]',TOL='[Allowed arrival tolerance (minutes)]',RES='[Recorded arrival result]',ED='[Expected last edited by ops (IST)]',SEQ='[Stop sequence]',LV='[Live next-stop variance - signed minutes]',GR='[Retained Google predicted arrival (IST)]',GE='[Google forecast absolute error (minutes)]',LAT='[Stop latitude]',LON='[Stop longitude]',RAD='[Geofence radius (metres)]',W8='[Wait at stop (minutes)]',TR='[Trip]',TH='[Trip health at export]',LTH='[Late threshold (minutes)]';
+const GRADED=`A recorded arrival has both ${EXP} and ${ATA}, and ${RES} is not “Not graded”.`;
+const ONT=`On time when ${SV} ≤ ${TOL}; early arrivals count as on time.`;
+const L={
+ k1:['Trips in the file that match the filters. Trip totals repeat on every stop row, so each trip is counted once.',`COUNT DISTINCT(${TR})`],
+ k2:[GRADED+' Skipped and pending stops are left out.',`COUNT(stops where ${EXP} and ${ATA} are filled)`],
+ k3:[ONT+' Recomputed from stop rows rather than averaging the repeated trip totals.',`on-time arrivals ÷ recorded arrivals`],
+ k4:[`The same as tile 3, but leaving out stop 1 (leaving the depot) and any stop whose ${ED} is after its ${ATA}, since those grades can’t be trusted.`,`on-time ÷ recorded, excluding ${SEQ} = 1 and ${ED} > ${ATA}`],
+ k5:['Mean delay of the arrivals that were late.',`AVERAGE(${SV}) where ${SV} > ${TOL}`],
+ k6:[`Trips whose health at export says Late.`,`COUNT(${TR}) where ${TH} = “Late”`],
+ k7:[`Trips whose next unreached stop is running later than the late threshold. This is a forecast, not an arrival.`,`COUNT(${TR}) where ${LV} > ${LTH}`],
+ k8:['Findings in the Check severity for the filtered trips. See the Data checks view for each one.','COUNT(findings where severity = Check)'],
+ f9:['Limits every tile, chart and table to trips with this health.',TH],f10:['Limits to trips with this status.','[Trip status]'],f11:['Limits to one rider’s trips.','[Rider name]'],f12:['Limits to one route.','[Route code]'],f13:['Picks the trip drawn in the timeline, summary and stop report.',TR],
+ c14:[`Each stop’s ${EXP}, ${ATA} and ${GR}. A pending stop shows its live forecast. The line is red when the delay is over ${TOL}.`,`line from ${EXP} to ${ATA} (or [Predicted arrival / latest forecast (IST)])`],
+ c15:[`The live variance of the next unreached stop, with its forecast and the straight-line distance still to go.`,`${LV}; [Approx remaining distance (km)]`],
+ c16:['The trip totals as exported, next to the same figures recomputed from the stop rows.',`[Trip on-time arrivals (%)] vs on-time ÷ recorded`],
+ c17:[`Delay for each recorded arrival; the pending stop shows its live variance instead.`,`${SV}, or ${LV} when not arrived`],
+ c18:[`How far the last Google forecast kept for each stop was from the actual arrival. It is the last forecast, so it can be made minutes before arrival.`,`ABS(${ATA} − ${GR}) = ${GE}`],
+ c19:[`Every stop of the selected trip. Recomputed delay is worked out from the times; a difference of a minute or more is raised as a note.`,`Recomputed = ${ATA} − ${EXP} in minutes`],
+ c20:['One row per trip matching the filters, most behind first.',`GROUP BY ${TR}`],
+ c21:[ONT,'on-time arrivals ÷ recorded arrivals, per trip'],
+ c22:['How late each trip’s next stop is running at export.',`${LV} per trip`],
+ d1:['Findings that change what the on-time numbers mean: edits after arrival, baselines out of order, overlapping geofences, long unexplained gaps and stale locations.','COUNT(severity = Check)'],
+ d2:['Findings worth knowing that don’t change the grades.','COUNT(severity = Note)'],
+ d3:['Trips with at least one Check, out of all trips in the file.',`COUNT DISTINCT(${TR}) with a Check`],
+ d4:['Distinct stops with at least one finding.',`COUNT DISTINCT(${TR} + ${SEQ})`],
+ d8:['How often each check fired.','COUNT per check'],d9:['Checks and notes for each trip.',`COUNT per ${TR}`],
+ d10:[`Edited after arrival: ${ED} > ${ATA}. Out of order: ${EXP} earlier than the previous stop’s. Geofences overlap: distance between ${LAT}/${LON} of neighbouring stops < sum of ${RAD}. Long gap: time between arrivals − ${W8} − drive at 30 km/h on 1.35 × straight-line distance > 90 min.`,'One row per finding']
+};
+const box=$('logic'),lh=box.querySelector('.logic-h'),lp=box.querySelector('.logic-p'),lf=box.querySelector('.logic-f'),lc=box.querySelector('.logic-cols');
+let lt,lcur=null;
+const place=el=>{const r=el.getBoundingClientRect(),bw=box.offsetWidth,bh=box.offsetHeight,m=8;let top=r.top-bh-m;if(top<m)top=r.bottom+m;if(top+bh>innerHeight-m)top=Math.max(m,innerHeight-bh-m);box.style.top=top+'px';box.style.left=Math.min(Math.max(m,r.left),innerWidth-bw-m)+'px'};
+function show(el){const d=L[el.id];if(!d)return;lcur=el;const t=el.querySelector('h3,.po-kl,.po-fl');lh.textContent=t?t.textContent.replace(/^D?\d+/,'').trim():'';lp.textContent=d[0].replace(/\[|\]/g,'');lf.textContent=d[1].replace(/\[|\]/g,'');const cols=[...new Set((d[0]+' '+d[1]).match(/\[[^\]]+\]/g)||[])].map(x=>x.slice(1,-1));lc.replaceChildren(...cols.map(n=>{const s=document.createElement('span');s.className='logic-col';s.textContent=n;return s}));lc.previousElementSibling.hidden=!cols.length;box.hidden=false;place(el)}
+function hide(){clearTimeout(lt);box.hidden=true;lcur=null}
+document.querySelectorAll('.po-card,.po-kpi,.po-f').forEach(el=>{if(!el.classList.contains('po-f'))el.tabIndex=0;el.addEventListener('mouseenter',()=>{clearTimeout(lt);lt=setTimeout(()=>show(el),350)});el.addEventListener('mouseleave',hide);el.addEventListener('focusin',()=>show(el));el.addEventListener('focusout',hide)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+addEventListener('scroll',()=>{if(lcur)place(lcur)},{passive:true});
+/* PNG export: renders the bar and the current view (all Trip performance tabs) as one image */
+const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+const toast=(m,ms=2600)=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,ms)};
+let h2c=null;
+const loadH2C=()=>h2c||(h2c=new Promise((ok,no)=>{if(window.html2canvas)return ok();const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=()=>{h2c=null;no(new Error('load'))};document.head.appendChild(sc)}));
+function inlineSvg(svg){svg.querySelectorAll('*').forEach(el=>{const cs=getComputedStyle(el);['fill','stroke'].forEach(k=>{const v=cs[k];if(v&&v!=='none')el.setAttribute(k,v)});if(el.tagName==='text'||el.tagName==='tspan'){el.setAttribute('font-family',cs.fontFamily);el.setAttribute('font-size',cs.fontSize);el.setAttribute('font-weight',cs.fontWeight)}})}
+async function exportPNG(btn){
+  if(!trips.length)return;
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';hide();tip.hidden=true;
+  const stamp=meta.gen?new Date(meta.gen):null;
+  const ds=stamp?`${stamp.getUTCDate()} ${MN[stamp.getUTCMonth()]} ${stamp.getUTCFullYear()}`:'';
+  const name=(view==='dq'?'Trip data checks':'Trip report')+(ds?' '+ds.replace(/ /g,'-'):'')+'.png';
+  try{
+    await loadH2C();
+    document.body.classList.add('exporting');
+    $('exp-foot').textContent=`${view==='dq'?'Data checks':'Trip performance'} · ${meta.name||''}${meta.gen?' · exported '+fmt(meta.gen)+' IST':''} · Trip Analyser`;
+    drawTL();inlineSvg($('tl'));
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const el=document.querySelector('.wrap');
+    const canvas=await html2canvas(el,{scale:2,windowWidth:1440,backgroundColor:'#3a5a86',useCORS:true,logging:false});
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    document.body.classList.remove('exporting');drawTL();
+    const dl=await dlP;
+    if(dl){try{await dl.save({filename:name,data:blob});toast('PNG saved: '+name)}catch(e){toast(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to download.':'Couldn’t save the PNG here.')}}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('PNG downloaded: '+name)}
+  }catch(e){document.body.classList.remove('exporting');drawTL();toast('Couldn’t make the image. Check your connection and try again.')}
+  btn.disabled=false;btn.textContent=old;
+}
+/* WhatsApp image: a compact ~1600 px square-ish summary that WhatsApp won't need to shrink */
+const SHC={grid:'#E6ECF3',ink:'#14253A',mute:'#56657A',late:'#C0392B',acc:'#0059b3',panel:'#FFFFFF',font:'Instrument Sans, Arial, sans-serif',fs:13,nfs:14.5,rh:42};
+function buildShare(){
+  const t=trips.find(x=>x.trip===cur)||trips[0],T=filtered(),K=lastK;
+  const title=(document.querySelector('.brand')?.childNodes[0]?.textContent||'Trip report').trim();
+  const card=(lab,val,bad)=>`<div><i>${esc(lab)}</i><b class="${bad?'bad':''}">${esc(val)}</b></div>`;
+  const g=T.flatMap(x=>x.stops).filter(x=>x.graded),onT=g.filter(x=>!x.late).length;
+  const kp=[card('Recorded arrivals',K.graded),card('On-time %',K.pct,g.length&&onT/g.length<.5),card('On time, excl. depot & edits',K.adj,/^\d/.test(K.adj)&&parseInt(K.adj)<50),card('Avg delay when late',K.avg),card(T.length>1?'Trips late now':(t.liveVar??0)>=0?'Next stop, running late':'Next stop, running early',T.length>1?`${K.lateTrips} / ${K.trips}`:(t.liveVar!=null?dur(t.liveVar):'—'),T.length>1?K.lateTrips>0:(t.liveVar??0)>(t.lateTh??15)),card('Data checks',K.checks,K.checks>0)].join('');
+  const W=946,{o,H}=tlMarkup(t,W,SHC);
+  const stops=t.stops.map(x=>{const v=x.graded?x.var:x.live;return`<tr><td>${esc(x.seq)}</td><td>${esc(x.name)}</td><td class="n">${esc(fmt(x.exp).replace(',',''))}</td><td class="n">${esc(fmt(x.ata).replace(',','')||(x.pred?'ETA '+fmt(x.pred).replace(',',''):''))}</td><td class="n ${x.late||(!x.graded&&v>(x.tol??5))?'bad':x.graded?'good':''}">${esc(v!=null?sdur(v):'')}</td></tr>`}).join('');
+  const fl=trips.flatMap(x=>x.flags).filter(f=>f.sev==='Check'&&(trips.length===1||f.trip===t.trip));
+  const checks=fl.length?fl.slice(0,5).map(f=>`<li><b>${esc(f.title)}</b><br><span>${esc((f.stop?'Stop '+f.stop.seq+' '+f.stop.name:'Whole trip'))}</span></li>`).join('')+(fl.length>5?`<li><span>+${fl.length-5} more in Data checks</span></li>`:''):'<li><span>No data checks raised.</span></li>';
+  const many=T.length>1?`<div class="sh-c"><h3>All trips (${T.length})</h3><table><tr><th>Trip</th><th>Health</th><th>On time</th><th>Next stop</th><th>Live</th></tr>${T.slice(0,8).map(x=>`<tr><td>${esc(x.trip)}</td><td class="${/late/i.test(x.health)?'bad':''}">${esc(x.health)}</td><td class="n">${x.graded?x.onTime+' of '+x.graded:''}</td><td>${esc(x.nextStop?x.nextStop.seq+'. '+x.nextStop.name:'')}</td><td class="n ${(x.liveVar??0)>0?'bad':''}">${esc(x.liveVar!=null?sdur(x.liveVar):'')}</td></tr>`).join('')}</table>${T.length>8?`<div class="sh-key">+${T.length-8} more trips in the full report</div>`:''}</div>`:'';
+  const d=document.createElement('div');d.className='sh';
+  d.innerHTML=`<div class="sh-top"><b>${esc(title)}</b><span>${esc([meta.name,meta.gen&&'exported '+fmt(meta.gen)+' IST'].filter(Boolean).join(' · '))}</span></div>
+  <div class="sh-in"><p class="sh-lede">${$('lede').innerHTML}</p>
+  <div class="sh-k">${kp}</div>
+  <div class="sh-c"><h3>${esc(t.trip)} · ${esc(t.status)}${t.route?' · Route '+esc(t.route+' '+t.routeName):''} — expected vs actual</h3><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${o}</svg>
+  <div class="sh-key"><span>○ Expected</span><span>● Actual (red = late)</span><span>◆ Google forecast</span><span>◌ Live forecast</span></div></div>
+  <div class="sh-row"><div class="sh-c"><h3>Stops</h3><table><tr><th>#</th><th>Stop</th><th>Expected</th><th>Actual</th><th>Delay</th></tr>${stops}</table></div>
+  <div class="sh-c"><h3>Data checks</h3><ul>${checks}</ul></div></div>${many}</div>
+  <p class="sh-foot">${esc(K.trips+' trip'+(K.trips===1?'':'s')+' · on time = arrival no later than Expected + tolerance · times in IST')}</p>`;
+  return d;
+}
+async function exportShare(btn){
+  if(!trips.length)return;
+  const old=btn.textContent;btn.disabled=true;btn.textContent='Preparing…';hide();tip.hidden=true;
+  const stamp=meta.gen?new Date(meta.gen):null,ds=stamp?`${stamp.getUTCDate()}-${MN[stamp.getUTCMonth()]}-${stamp.getUTCFullYear()}`:'';
+  const name=`Trip summary ${cur||''}${ds?' '+ds:''}.png`.replace(/\s+/g,' ');
+  let d=null;
+  try{
+    await loadH2C();d=buildShare();document.body.appendChild(d);
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const canvas=await html2canvas(d,{scale:1.6,backgroundColor:'#F3F6FA',windowWidth:1100,logging:false,x:0,y:0,scrollX:0,scrollY:0});
+    d.remove();d=null;
+    const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+    await saveBlob(blob,name);
+  }catch(e){d?.remove();toast('Couldn’t make the image. Check your connection and try again.')}
+  btn.disabled=false;btn.textContent=old;
+}
+async function saveBlob(blob,name){
+  const dl=await dlP;
+  if(dl){try{await dl.save({filename:name,data:blob});toast('Saved: '+name)}catch(e){toast(e&&e.code==='declined'?'Download cancelled.':e&&e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser to download.':'Couldn’t save the image here.')}}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Downloaded: '+name)}
+}
+document.querySelectorAll('.png-btn').forEach(b=>b.addEventListener('click',()=>b.dataset.mode==='share'?exportShare(b):exportPNG(b)));
+}
+</script>
+</body></html>
