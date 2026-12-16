@@ -396,6 +396,93 @@ input[type=date]{
     background:#d3dcea;
 }
 
+/* Kapiva reconciliation */
+.recon-section{
+    margin-top:45px;
+    background:rgba(255,255,255,0.72);
+    border-radius:16px;
+    padding:20px;
+    box-shadow:0 6px 18px rgba(0,0,0,0.08);
+}
+
+.recon-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+}
+
+.recon-actions{
+    display:flex;
+    gap:10px;
+}
+
+.btn:disabled{
+    background:#9aaac2;
+    cursor:not-allowed;
+}
+
+.recon-empty{
+    padding:14px;
+    font-weight:600;
+    color:#555;
+}
+
+.recon-grid{
+    display:flex;
+    flex-wrap:wrap;
+    gap:24px;
+    align-items:flex-start;
+}
+
+#kapivaRecon .eod-table{
+    margin-top:0;
+}
+
+#kapivaRecon .eod-table th,
+#kapivaRecon .eod-table td{
+    min-width:unset;
+    padding:9px 12px;
+    font-size:13px;
+}
+
+#kapivaRecon .eod-table th:first-child,
+#kapivaRecon .eod-table td:first-child{
+    min-width:unset;
+}
+
+.recon-cap{
+    font-size:14px;
+    font-weight:700;
+    color:#003f8c;
+    margin:0 0 8px;
+}
+
+.recon-note{
+    font-size:13px;
+    color:#444;
+    margin:6px 0 0;
+    line-height:1.6;
+}
+
+.recon-bad{ background:#ffe2e2; font-weight:700; }
+.recon-mid{ background:#fff4d6; font-weight:700; }
+.recon-good{ background:#e3f7e8; font-weight:700; }
+
+.recon-list{
+    margin-top:22px;
+    max-height:420px;
+    overflow:auto;
+}
+
+.recon-list .eod-table td{
+    text-align:left;
+    font-family:Consolas, monospace;
+    white-space:nowrap;
+}
+
 @media(max-width:768px){
     .header{
         flex-direction:column;
@@ -480,8 +567,9 @@ input[type=date]{
                 <input type="file" id="kapivaFileInput" accept=".xlsx,.xls,.csv" multiple>
                 <div class="window-note" style="margin-top:8px;font-size:12px;">
                     Uses a 4:00 PM &rarr; 4:00 PM window on the Created column, removes excluded Billing Address Pincodes and rows where Sale Order Status or
-                    Sale Order Item Status is CANCELLED, then counts unique Display Order Codes per Facility.
-                    Selecting files again replaces the previous set.
+                    Sale Order Item Status is CANCELLED, removes duplicate <b>Tracking Numbers</b> (and rows with no Tracking Number),
+                    then counts unique Tracking Numbers per Facility. These are matched against Kapiva's AWBs in the shipment file
+                    in the Kapiva Reconciliation section below. Selecting files again replaces the previous set.
                 </div>
             </div>
 
@@ -538,7 +626,11 @@ input[type=date]{
             &mdash; Delivery Pincode in the shipment file and Billing Address Pincode in the Kapiva order files &mdash; before any count.<br>
             <b>Total Orders</b> = Count of all rows/orders in the window<br>
             <b>Kapiva Total Orders</b> = from the Kapiva order files: Created after (D-1) 4:00 PM and up to and including (D) 4:00 PM,
-            excluding CANCELLED in Sale Order Status or Sale Order Item Status, counted as unique Display Order Codes per Facility.
+            excluding CANCELLED in Sale Order Status or Sale Order Item Status, duplicates removed by Tracking Number,
+            counted as unique Tracking Numbers per Facility. Orders with no Tracking Number yet are not counted (shown in the Kapiva status line).<br>
+            <b>Kapiva Reconciliation</b> = each unique Tracking Number from the Kapiva order files is looked up as a Zippee AWB in the shipment file
+            (Kapiva rows), and each Kapiva AWB in the shipment file's Kapiva window is looked up in the order files.<br>
+            <b>Cancelled</b> also includes shipment rows where the "Is Cancelled" column is true (new export).
             If a store's Total Orders is lower than its Processed count, Total Orders is raised to Processed.<br>
             <b>Not_D0_Dispatched Orders</b> = Current Status = READY<br>
             <b>D0_Dispatched Orders</b> = Total Orders - (READY Orders with 0 attempt)<br>
@@ -561,6 +653,19 @@ input[type=date]{
             <button class="btn" onclick="downloadUniqueRiderPNG()">Download Unique Rider Report PNG</button>
         </div>
         <div class="table-box" id="uniqueRiderReport" style="display:flex;justify-content:center;"></div>
+
+        <div class="recon-section">
+            <div class="recon-head">
+                <div class="upload-title" style="margin-bottom:0;">Kapiva Reconciliation &mdash; Unicommerce vs Bolt</div>
+                <div class="recon-actions">
+                    <button class="btn btn-sm" id="reconCsvBtn" type="button" disabled>Download mismatches CSV</button>
+                    <button class="btn btn-sm" type="button" onclick="downloadReconPNG()">Download PNG</button>
+                </div>
+            </div>
+            <div id="kapivaRecon">
+                <div class="recon-empty">Upload the shipment file and the Kapiva order files to compare them.</div>
+            </div>
+        </div>
 
     </div>
 
@@ -652,7 +757,8 @@ const SHIPMENT_COLUMNS = {
     createdTime: ["Creation Time"],          // new export only
     attempts:    ["Total Attempt Count", "No. of Attempts", "No. of Attemp", "No Of Attempts", "Attempt"],
     riderId:     ["Rider User ID", "Rider ID"],
-    pincode:     ["Delivery Pincode"]
+    pincode:     ["Delivery Pincode"],
+    isCancelled: ["Is Cancelled"]            // new export only: true -> counted as CANCELLED
 };
 
 /* Without these the file is rejected with a clear message. Attempts and
@@ -745,8 +851,18 @@ const KAPIVA_ORDERS_CUTOFF_HOUR = 16;
 const KAPIVA_REQUIRED_COLUMNS = [
     "Created", "Facility", "Display Order Code",
     "Sale Order Status", "Sale Order Item Status",
-    "Billing Address Pincode"
+    "Billing Address Pincode", "Tracking Number"
 ];
+
+/* Column in the Kapiva order files used to remove duplicates. One order
+   has one row per item, all with the same Tracking Number; the Tracking
+   Number is the Zippee AWB, so it is also the key matched against the
+   shipment file in the Kapiva Reconciliation section. */
+const KAPIVA_TRACKING_COLUMN = "Tracking Number";
+
+/* Brand Name (or its Rename) that identifies Kapiva rows in the shipment
+   file, lowercase. */
+const KAPIVA_BRAND_KEY = "kapiva";
 
 /* Pincode column in the Kapiva order files that is checked against
    the Pincode sheet. */
@@ -1254,12 +1370,20 @@ function setKapivaPctCell(cellId, numerator, denominator){
     cell.style.background = pctColour(pct);
 }
 
-/* Unique non-cancelled Display Order Codes per Facility, for report date D */
+/* Unique non-cancelled Tracking Numbers per Facility, for report date D.
+   Duplicates are removed by Tracking Number: the many item rows of one
+   order collapse to one, and a Tracking Number is counted only once
+   even if it were to show up under two facilities. Orders with no
+   Tracking Number yet (not shipped) are not counted; they are tallied
+   in "untracked" so the status line can show them. */
 function computeKapivaOrderCounts(dateVal){
 
     const win = windowFor(dateVal, KAPIVA_ORDERS_CUTOFF_HOUR);
-    const byFacility = new Map(); // facility -> Set of Display Order Codes
+    const byFacility = new Map(); // facility -> Set of Tracking Numbers
+    const untracked  = new Map(); // facility -> Set of Display Order Codes with no Tracking Number
+    const trackingInfo = new Map(); // Tracking Number -> {facility, created, displayCode, status}
     let inWindowRows = 0, cancelledRows = 0, unparsed = 0, blankCode = 0, pincodeRows = 0;
+    let duplicateRows = 0, untrackedRows = 0;
 
     /* every facility in the files gets an entry, so a facility with
        no orders in the window shows 0 instead of being skipped */
@@ -1275,12 +1399,29 @@ function computeKapivaOrderCounts(dateVal){
 
         if(isExcludedPincode(r.pincode)){ pincodeRows++; return; }
         if(r.soStatus === "CANCELLED" || r.soiStatus === "CANCELLED"){ cancelledRows++; return; }
-        if(!r.displayCode){ blankCode++; return; }
 
-        byFacility.get(r.facility).add(r.displayCode);
+        if(!r.tracking){
+            untrackedRows++;
+            if(!r.displayCode){ blankCode++; return; }
+            if(!untracked.has(r.facility)) untracked.set(r.facility, new Set());
+            untracked.get(r.facility).add(r.displayCode);
+            return;
+        }
+
+        if(trackingInfo.has(r.tracking)){ duplicateRows++; return; }
+
+        trackingInfo.set(r.tracking, {
+            facility: r.facility, created: r.created,
+            displayCode: r.displayCode, status: r.soiStatus || r.soStatus
+        });
+        byFacility.get(r.facility).add(r.tracking);
     });
 
-    return { win, byFacility, inWindowRows, cancelledRows, unparsed, blankCode, pincodeRows };
+    return {
+        win, byFacility, untracked, trackingInfo,
+        inWindowRows, cancelledRows, unparsed, blankCode, pincodeRows,
+        duplicateRows, untrackedRows
+    };
 }
 
 /* Which Kapiva report column a Facility belongs to.
@@ -1367,9 +1508,22 @@ function renderKapivaOrdersStatus(dateVal, columns){
 
     msg += "<br>Window " + esc(fmtDMYHM(kc.win.start)) + " &rarr; " + esc(fmtDMYHM(kc.win.end)) +
            " | " + kc.inWindowRows + " rows in window, " + kc.pincodeRows + " removed by excluded pincodes, " +
-           kc.cancelledRows + " cancelled row(s) removed" +
-           "<br>Kapiva Total Orders (unique Display Order Code): " + parts.join(", ") +
+           kc.cancelledRows + " cancelled row(s) removed, " +
+           kc.duplicateRows + " duplicate Tracking Number row(s) removed" +
+           "<br>Kapiva Total Orders (unique Tracking Number): " + parts.join(", ") +
            " | <b>Total " + grand + "</b>";
+
+    if(kc.untracked.size){
+        let untrackedTotal = 0;
+        const up = [...kc.untracked.keys()].sort().map(facility => {
+            const n = kc.untracked.get(facility).size;
+            untrackedTotal += n;
+            const t = KAPIVA_FACILITY_COLUMNS[String(facility).trim().toLowerCase()];
+            return esc(t || facility) + " <b>" + n + "</b>";
+        });
+        msg += "<br>Orders with no Tracking Number yet (not counted): " + up.join(", ") +
+               " | <b>Total " + untrackedTotal + "</b>";
+    }
 
     if(unknownFacility.length){
         msg += "<br>Facility not in the facility list (not filled into any column): <b>" +
@@ -1432,7 +1586,8 @@ async function handleKapivaFiles(e){
                 displayCode: cleanCell(row[col("Display Order Code")]),
                 soStatus:    cleanCell(row[col("Sale Order Status")]).toUpperCase(),
                 soiStatus:   cleanCell(row[col("Sale Order Item Status")]).toUpperCase(),
-                pincode:     normPincode(row[col(KAPIVA_PINCODE_COLUMN)])
+                pincode:     normPincode(row[col(KAPIVA_PINCODE_COLUMN)]),
+                tracking:    cleanCell(row[col(KAPIVA_TRACKING_COLUMN)]).toUpperCase()
             }));
 
             info.push({ name:file.name, rows:json.length });
@@ -2092,7 +2247,9 @@ function handleFile(e){
                     pincode:   normPincode(get(row, "pincode")),
                     brand:     cleanCell(get(row, "brand")),
                     darkstore: cleanCell(get(row, "darkstore")),
-                    status:    cleanCell(get(row, "status")).toUpperCase(),
+                    status:    /^(true|yes|1)$/i.test(cleanCell(get(row, "isCancelled")))
+                                   ? "CANCELLED"
+                                   : cleanCell(get(row, "status")).toUpperCase(),
                     attempts:  parseAttemptCount(get(row, "attempts")),
                     created:   combineDateTime(get(row, "createdDate"), get(row, "createdTime")),
                     awb:       cleanCell(get(row, "awb")).toUpperCase(),
@@ -2138,6 +2295,7 @@ function render(){
         reportTable.innerHTML = "";
         document.getElementById("darkstoreWiseReport").innerHTML = "";
         document.getElementById("uniqueRiderReport").innerHTML = "";
+        renderKapivaReconciliation(dateVal, []);
         return;
     }
 
@@ -2164,6 +2322,7 @@ function render(){
        aggregates every brand together, by darkstore), so it renders
        even if the brand list below failed to load. */
     renderDarkstoreWiseReport(dateVal, baseRows);
+    renderKapivaReconciliation(dateVal, baseRows);
 
     if(!allowedBrands.length){
         reportTable.innerHTML = "";
@@ -2851,6 +3010,288 @@ function updateDsEodStatusForReport(leftOut, useSheet, excludedBrandRows){
     }
 
     setStatus("dsEodStatus", msg, cls);
+}
+
+/* ============================================================
+   KAPIVA RECONCILIATION — Unicommerce order files vs shipment file
+
+   Key: Tracking Number (order files) = Zippee AWB (shipment file).
+   Unicommerce side: unique Tracking Numbers in the 4 PM window
+   (same set as Kapiva's Total Orders). Bolt side: Kapiva AWBs in
+   Kapiva's own cutoff window (same rows as the Kapiva brand report).
+   Each AWB missing on the other side is checked against the whole
+   of the other file, so "different window" (timing) is kept apart
+   from "missing".
+   ============================================================ */
+
+let reconMismatches = []; // rows for the CSV download
+
+function isKapivaBrand(brand){
+    const s = String(brand).trim().toLowerCase();
+    return s === KAPIVA_BRAND_KEY || canonicalBrand(brand).trim().toLowerCase() === KAPIVA_BRAND_KEY;
+}
+
+function kapivaFacilityLabel(facility){
+    return KAPIVA_FACILITY_COLUMNS[String(facility).trim().toLowerCase()] || String(facility);
+}
+
+function reconPctClass(p){
+    if(p >= 99.5) return "recon-good";
+    if(p >= 95)   return "recon-mid";
+    return "recon-bad";
+}
+
+function renderKapivaReconciliation(dateVal, baseRows){
+
+    const box = document.getElementById("kapivaRecon");
+    const csvBtn = document.getElementById("reconCsvBtn");
+    reconMismatches = [];
+    csvBtn.disabled = true;
+
+    if(!fileLoaded || !dateVal){
+        box.innerHTML = '<div class="recon-empty">Upload the shipment file and choose a report date to compare.</div>';
+        return;
+    }
+    if(!kapivaOrderRows.length){
+        box.innerHTML = '<div class="recon-empty">Upload the Kapiva order files (Unicommerce) to compare them with the shipment file.</div>';
+        return;
+    }
+
+    /* ---- Unicommerce side ---- */
+    const kc = computeKapivaOrderCounts(dateVal);
+
+    const ucAll = new Map(); // every Tracking Number in the files, any window
+    kapivaOrderRows.forEach(r => {
+        if(!r.tracking) return;
+        const cancelled = r.soStatus === "CANCELLED" || r.soiStatus === "CANCELLED";
+        const e = ucAll.get(r.tracking);
+        if(!e){
+            ucAll.set(r.tracking, {
+                facility: r.facility, created: r.created, displayCode: r.displayCode,
+                status: r.soiStatus || r.soStatus, cancelled
+            });
+        } else if(cancelled){
+            e.cancelled = true;
+        }
+    });
+
+    /* ---- Bolt (shipment file) side ---- */
+    const boltCutoff = effectiveCutoff("Kapiva");
+    const boltWinDef = windowFor(dateVal, boltCutoff);
+
+    const boltAll = new Map(); // every Kapiva AWB in the file (no window / pincode filter)
+    allRows.forEach(r => {
+        if(!r.awb || !isKapivaBrand(r.brand)) return;
+        if(isTestValue(r.darkstore) || isTestValue(r.brand)) return;
+        if(!boltAll.has(r.awb)) boltAll.set(r.awb, r);
+    });
+
+    const boltWin = new Map(); // Kapiva AWBs in Kapiva's window (as in the brand report)
+    baseRows.forEach(r => {
+        if(!r.awb || !isKapivaBrand(r.brand) || !r.created) return;
+        if(r.created > boltWinDef.start && r.created <= boltWinDef.end && !boltWin.has(r.awb)){
+            boltWin.set(r.awb, r);
+        }
+    });
+
+    if(!boltAll.size){
+        box.innerHTML = '<div class="recon-empty">The shipment file has no Kapiva rows to compare with.</div>';
+        return;
+    }
+
+    const boltLabel = r => brandDarkstoreLabel(brandDarkstoreGroupKey(r.darkstore, "Kapiva"));
+    const fmt = d => d ? fmtDMYHM(d) : "";
+
+    /* ---- table 1: per Unicommerce facility ---- */
+    const facRows = [];
+    const tot = { uc:0, same:0, other:0, missing:0, untracked:0 };
+
+    [...kc.byFacility.keys()]
+        .sort((a, b) => kapivaFacilityLabel(a).localeCompare(kapivaFacilityLabel(b)))
+        .forEach(facility => {
+            const set = kc.byFacility.get(facility);
+            let same = 0, other = 0, missing = 0;
+
+            set.forEach(trk => {
+                const info = kc.trackingInfo.get(trk);
+                if(boltWin.has(trk)){
+                    same++;
+                } else if(boltAll.has(trk)){
+                    other++;
+                    const b = boltAll.get(trk);
+                    reconMismatches.push({
+                        awb: trk, issue: "In Bolt, but in a different window",
+                        place: kapivaFacilityLabel(facility), order: info.displayCode,
+                        ucCreated: fmt(info.created), ucStatus: info.status,
+                        boltCreated: fmt(b.created), boltStatus: b.status, warehouse: b.darkstore
+                    });
+                } else {
+                    missing++;
+                    reconMismatches.push({
+                        awb: trk, issue: "In Unicommerce, not in Bolt",
+                        place: kapivaFacilityLabel(facility), order: info.displayCode,
+                        ucCreated: fmt(info.created), ucStatus: info.status,
+                        boltCreated: "", boltStatus: "", warehouse: ""
+                    });
+                }
+            });
+
+            const untrackedN = kc.untracked.has(facility) ? kc.untracked.get(facility).size : 0;
+            facRows.push({ label: kapivaFacilityLabel(facility), uc: set.size, same, other, missing, untracked: untrackedN });
+            tot.uc += set.size; tot.same += same; tot.other += other; tot.missing += missing; tot.untracked += untrackedN;
+        });
+
+    /* ---- table 2: per Bolt darkstore column ---- */
+    const dsMap = new Map(); // label -> counts
+    boltWin.forEach((r, awb) => {
+        const label = boltLabel(r);
+        if(!dsMap.has(label)) dsMap.set(label, { bolt:0, same:0, other:0, cancelled:0, missing:0 });
+        const c = dsMap.get(label);
+        c.bolt++;
+
+        if(kc.trackingInfo.has(awb)){ c.same++; return; }
+
+        const u = ucAll.get(awb);
+        if(u && u.cancelled){
+            c.cancelled++;
+            reconMismatches.push({
+                awb, issue: "Cancelled in Unicommerce, live in Bolt",
+                place: label, order: u.displayCode,
+                ucCreated: fmt(u.created), ucStatus: u.status,
+                boltCreated: fmt(r.created), boltStatus: r.status, warehouse: r.darkstore
+            });
+        } else if(u){
+            c.other++;
+            reconMismatches.push({
+                awb, issue: "In Unicommerce, but in a different window",
+                place: label, order: u.displayCode,
+                ucCreated: fmt(u.created), ucStatus: u.status,
+                boltCreated: fmt(r.created), boltStatus: r.status, warehouse: r.darkstore
+            });
+        } else {
+            c.missing++;
+            reconMismatches.push({
+                awb, issue: "In Bolt, not in Unicommerce",
+                place: label, order: "",
+                ucCreated: "", ucStatus: "",
+                boltCreated: fmt(r.created), boltStatus: r.status, warehouse: r.darkstore
+            });
+        }
+    });
+
+    const dsRows = [...dsMap].sort((a, b) => a[0].localeCompare(b[0]));
+    const dsTot = { bolt:0, same:0, other:0, cancelled:0, missing:0 };
+    dsRows.forEach(([, c]) => Object.keys(dsTot).forEach(k => dsTot[k] += c[k]));
+
+    const pct = (n, d) => d ? (n / d * 100) : 0;
+    const pctCell = (n, d) => {
+        const p = pct(n, d);
+        return `<td class="${reconPctClass(p)}">${d ? p.toFixed(1) + "%" : "–"}</td>`;
+    };
+    const warnCell = n => `<td${n ? ' class="recon-bad"' : ""}>${n}</td>`;
+    const formattedDate = fmtDMYFromISO(dateVal);
+
+    let html = `<div id="reconSummary" style="background:#ffffff;padding:16px;border-radius:12px;">
+<div class="recon-grid">
+
+<div>
+<div class="recon-cap">Unicommerce &rarr; Bolt | ${esc(formattedDate)}</div>
+<table class="eod-table">
+<tr><th>Facility</th><th>Unique Tracking #</th><th>In Bolt (same window)</th><th>In Bolt (other window)</th>
+    <th>Not in Bolt</th><th>Match %</th><th>No Tracking # yet</th></tr>`;
+
+    facRows.forEach(f => {
+        html += `<tr><td><b>${esc(f.label)}</b></td><td>${f.uc}</td><td>${f.same}</td><td>${f.other}</td>
+                 ${warnCell(f.missing)}${pctCell(f.same + f.other, f.uc)}<td>${f.untracked}</td></tr>`;
+    });
+
+    html += `<tr style="background:#d9edf7;font-weight:700;"><td><b>Total</b></td><td>${tot.uc}</td><td>${tot.same}</td>
+             <td>${tot.other}</td>${warnCell(tot.missing)}${pctCell(tot.same + tot.other, tot.uc)}<td>${tot.untracked}</td></tr>
+</table>
+<div class="recon-note">Unicommerce window ${esc(fmtDMYHM(kc.win.start))} &rarr; ${esc(fmtDMYHM(kc.win.end))} on Created,
+cancelled rows and duplicate Tracking Numbers removed.</div>
+</div>
+
+<div>
+<div class="recon-cap">Bolt &rarr; Unicommerce | ${esc(formattedDate)}</div>
+<table class="eod-table">
+<tr><th>Darkstore</th><th>Kapiva AWBs</th><th>In UC (same window)</th><th>In UC (other window)</th>
+    <th>Cancelled in UC</th><th>Not in UC</th><th>Match %</th></tr>`;
+
+    dsRows.forEach(([label, c]) => {
+        html += `<tr><td><b>${esc(label)}</b></td><td>${c.bolt}</td><td>${c.same}</td><td>${c.other}</td>
+                 ${warnCell(c.cancelled)}${warnCell(c.missing)}${pctCell(c.same + c.other, c.bolt)}</tr>`;
+    });
+
+    html += `<tr style="background:#d9edf7;font-weight:700;"><td><b>Total</b></td><td>${dsTot.bolt}</td><td>${dsTot.same}</td>
+             <td>${dsTot.other}</td>${warnCell(dsTot.cancelled)}${warnCell(dsTot.missing)}${pctCell(dsTot.same + dsTot.other, dsTot.bolt)}</tr>
+</table>
+<div class="recon-note">Bolt window ${esc(fmtDMYHM(boltWinDef.start))} &rarr; ${esc(fmtDMYHM(boltWinDef.end))}
+(Kapiva's cutoff, ${esc(hourLabel(boltCutoff))}). A darkstore with no matching Unicommerce file shows up under &ldquo;Not in UC&rdquo;.</div>
+</div>
+
+</div>
+</div>`;
+
+    /* ---- mismatch list ---- */
+    const order = {
+        "In Unicommerce, not in Bolt": 1,
+        "In Bolt, not in Unicommerce": 2,
+        "Cancelled in Unicommerce, live in Bolt": 3,
+        "In Bolt, but in a different window": 4,
+        "In Unicommerce, but in a different window": 5
+    };
+    reconMismatches.sort((a, b) =>
+        (order[a.issue] - order[b.issue]) || a.place.localeCompare(b.place) || a.awb.localeCompare(b.awb));
+
+    if(reconMismatches.length){
+        const SHOW = 300;
+        html += `<div class="recon-list">
+<div class="recon-cap">AWBs that don't match (${reconMismatches.length}${reconMismatches.length > SHOW ? ", first " + SHOW + " shown &mdash; download the CSV for all" : ""})</div>
+<table class="eod-table">
+<tr><th>AWB / Tracking #</th><th>Issue</th><th>Facility / Darkstore</th><th>Order Code</th>
+    <th>UC Created</th><th>UC Status</th><th>Bolt Created</th><th>Bolt Status</th></tr>`;
+        reconMismatches.slice(0, SHOW).forEach(m => {
+            html += `<tr><td>${esc(m.awb)}</td><td>${esc(m.issue)}</td><td>${esc(m.place)}</td><td>${esc(m.order)}</td>
+                     <td>${esc(m.ucCreated)}</td><td>${esc(m.ucStatus)}</td><td>${esc(m.boltCreated)}</td><td>${esc(m.boltStatus)}</td></tr>`;
+        });
+        html += `</table></div>`;
+        csvBtn.disabled = false;
+    } else {
+        html += `<div class="recon-note" style="margin-top:14px;font-weight:700;color:#14632b;">Every AWB matches on both sides.</div>`;
+    }
+
+    box.innerHTML = html;
+}
+
+function downloadReconCSV(){
+    if(!reconMismatches.length) return;
+    const head = ["AWB / Tracking Number", "Issue", "Facility / Darkstore", "Bolt Warehouse", "Order Code",
+                  "UC Created", "UC Status", "Bolt Created", "Bolt Status"];
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const lines = [head.map(q).join(",")].concat(reconMismatches.map(m =>
+        [m.awb, m.issue, m.place, m.warehouse, m.order, m.ucCreated, m.ucStatus, m.boltCreated, m.boltStatus].map(q).join(",")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    const dateVal = document.getElementById("reportDate").value || "report";
+    link.download = "Kapiva_Reconciliation_Mismatches_" + dateVal + ".csv";
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+}
+
+document.getElementById("reconCsvBtn").addEventListener("click", downloadReconCSV);
+
+function downloadReconPNG(){
+    const el = document.getElementById("reconSummary");
+    if(!el) return;
+    html2canvas(el, { scale:2, useCORS:true })
+    .then(canvas => {
+        const link = document.createElement("a");
+        link.download = "Kapiva_Reconciliation.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+    });
 }
 
 /* ============================================================
