@@ -682,6 +682,8 @@ function save(filename,data){
   setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Saved "+filename);
 }
 const fname=(storeFile,part,ext)=>"Tata1MG_"+storeFile+"_"+state.meta.fileDate+"_"+part+"."+ext;
+/* PNG names have no date: Tata1MG_Malad_KPI.png */
+const pngName=(storeFile,part)=>"Tata1MG_"+storeFile+"_"+part+".png";
 /* Copy a report for pasting into Excel: order rows only, from Zippee AWB onwards (no title, header, S. No column, total or footer).
    Plain cells only: no fill, border, font or bold, except the Breach / Long Tail colour in the Delay column.
    The clipboard contents are written directly, so none of the page's own styles are carried along. */
@@ -711,14 +713,14 @@ function copyTable(m){
 async function downloadOne(id,fmt){
   const m=state.models[id];
   if(fmt==="copy") return copyTable(m);
-  if(fmt==="png") save(fname(m.store.file,m.file,"png"),new Blob([await tablePng(id)],{type:"image/png"}));
+  if(fmt==="png") save(pngName(m.store.file,m.file),new Blob([await tablePng(id)],{type:"image/png"}));
   else save(fname(m.store.file,m.file,"xlsx"),makeXlsx([m]));
 }
 async function downloadAllPng(){
   // one PNG file per report, all stores, downloaded one after another (no zip)
   const list=state.sections.flatMap(s=>s.models);
   for(const m of list){
-    save(fname(m.store.file,m.file,"png"),new Blob([await tablePng(m.id)],{type:"image/png"}));
+    save(pngName(m.store.file,m.file),new Blob([await tablePng(m.id)],{type:"image/png"}));
     await new Promise(r=>setTimeout(r,600));
   }
   toast("Saved all "+list.length+" PNG reports");
