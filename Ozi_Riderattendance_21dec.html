@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zippee OZI Attendance Report</title>
+<style>
+:root{--teal:#31849b;--teal-d:#21606f;--yel:#ffff00;--ink:#1b1f23;--mute:#5b6670;--line:#c9d1d6;--bg:#f4f7f8;--card:#fff;--red:#c62828;--green:#1b7f3b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Calibri,Arial,sans-serif}
+header{background:var(--teal);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:28px;line-height:1.1}
+header p{margin:4px 0 0;opacity:.9}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:18px}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:6px;padding:10px 16px;background:var(--teal);color:#fff;cursor:pointer;min-height:42px}
+button.alt{background:#e7eef0;color:var(--ink)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #f2c200;outline-offset:2px}
+input[type=text],input[type=number]{font:inherit;font-size:15px;padding:9px 10px;border:1px solid var(--line);border-radius:6px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.muted{color:var(--mute);font-size:13px}
+.err{color:var(--red);font-weight:600}
+.ok{color:var(--green);font-weight:600}
+#ups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.up{border:2px dashed var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:6px;transition:border-color .15s}
+.up.drag{border-color:var(--teal);background:#eef6f8}
+.up.done{border-style:solid;border-color:var(--green)}
+.up b{font-size:15px}
+.up label{align-self:flex-start}
+.up input[type=file]{display:none}
+.scroll{overflow-x:auto}
+table.rep{border-collapse:collapse;font-size:16px;margin:0 auto;background:#fff}
+table.rep td,table.rep th{border:1px solid #555;padding:4px 10px;text-align:center;white-space:nowrap}
+table.rep .title{background:var(--teal);color:#000;font-size:28px;font-weight:700;padding:6px}
+table.rep .hd th{background:var(--yel);font-weight:700}
+table.rep .ven{background:var(--yel)}
+table.rep .neg{color:var(--red);font-weight:700}
+table.rep .pos{color:var(--green);font-weight:700}
+table.rep .gt td{font-weight:700;background:#e9f3f5}
+table.rep .nofile{color:var(--mute);font-size:13px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+table.mini{border-collapse:collapse;font-size:13px;margin-top:6px}
+table.mini td,table.mini th{border:1px solid var(--line);padding:3px 8px;text-align:left}
+textarea{width:100%;min-height:110px;font:13px/1.4 Consolas,monospace;padding:8px;border:1px solid var(--line);border-radius:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Zippee OZI Attendance Report</h1>
+  <p>Projection from the Google Sheet + one attendance file per location → Mandate / Actual / Gap per slot</p>
+</header>
+<main>
+
+<section>
+  <h2>1. Projection</h2>
+  <div class="row">
+    <input type="text" id="csvUrl" style="flex:1 1 420px" aria-label="Projection CSV link">
+    <button id="loadProj">Fetch projection</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <span>Buffer ± </span><input type="number" id="buf" value="15" min="0" max="59" style="width:80px" aria-label="Buffer minutes"><span>min around each slot</span>
+    <span id="projMsg" class="muted"></span>
+  </div>
+  <details id="manual">
+    <summary>Fetch not working? Paste the projection CSV here instead</summary>
+    <textarea id="csvPaste" placeholder="Vendor,Slot Timings,5:00,6:00,8:00,10:00,3:00,5:00,Total Rider&#10;Zippee Wheels,84 Planning,1,2,2,2,10,3,20"></textarea>
+    <button class="alt" id="usePaste" style="margin-top:6px">Use pasted CSV</button>
+  </details>
+</section>
+
+<section>
+  <h2>2. Attendance files <span class="muted">(one per location; click or drop the .xlsx on its box)</span></h2>
+  <div id="ups"><p class="muted">Load the projection first: a box appears for each location.</p></div>
+</section>
+
+<section>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">3. Report</h2>
+    <div class="row">
+      <button id="dlXlsx" disabled>Download Excel</button>
+      <button id="dlPng" class="alt" disabled>Download image</button>
+      <button id="clearAll" class="alt">Clear files</button>
+    </div>
+  </div>
+  <div class="scroll"><div id="repWrap" style="display:inline-block;min-width:100%;padding:4px"></div></div>
+  <div id="extra"></div>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+{
+const DEFAULT_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQj66OM4gdJzLn8TA6eZAY_o9w1hFOSOsVv_d9qfJtfF_53mwxSHeOq0RwkH7C9EOcwVQSv-uzOXXQ-/pub?gid=0&single=true&output=csv';
+// Built-in copy of the projection (21 Dec 2026) so the 6 upload boxes always show; replaced by the live sheet when it loads
+const DEFAULT_CSV = `Vendor,Slot Timings,5:00,6:00,8:00,10:00,3:00,5:00,Total Rider
+Zippee Wheels,84 Planning,1,2,2,2,10,3,20
+Zippee Wheels,Noida Sec 62 WH,1,5,2,3,15,4,30
+Zippee Wheels,Dwarka Planning,0,3,2,1,7,0,13
+Zippee Wheels,52 Planning,,2,,2,8,2,14
+Zippee Wheels,South Delhi Planning,,8,7,4,20,2,41
+Zippee Wheels,Saveri Planning,0,0,3,6,14,2,25`;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let proj = null;          // {slots:[{label,min}], rows:[{vendor,loc,mandate:[],total}]}
+const att = {};           // loc -> {file, riders:[{id,name,vendor,min,time,date}]}
+
+$('csvUrl').value = store.get('ozi_csv_url') || DEFAULT_URL;
+$('buf').value = store.get('ozi_buf') || 15;
+
+/* ---------- CSV parsing ---------- */
+function parseCSV(text){
+  const out=[]; let row=[], f='', q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){f+='"';i++} else q=false } else f+=c; }
+    else if(c==='"') q=true;
+    else if(c===','){ row.push(f); f=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&text[i+1]==='\n') i++; row.push(f); out.push(row); row=[]; f=''; }
+    else f+=c;
+  }
+  if(f!==''||row.length){ row.push(f); out.push(row); }
+  return out.filter(r=>r.some(x=>x.trim()!==''));
+}
+
+/* Slot headers like 5:00,6:00,8:00,10:00,3:00,5:00 -> 05:00,06:00,08:00,10:00,15:00,17:00
+   (a time smaller than the one before it is treated as PM) */
+function buildProjection(text){
+  const rows = parseCSV(text);
+  if(rows.length<2) throw new Error('CSV has no data rows');
+  const head = rows[0].map(s=>s.trim());
+  const slotIdx=[]; let totalIdx=-1;
+  head.forEach((h,i)=>{ if(/^\d{1,2}:\d{2}/.test(h)) slotIdx.push(i); else if(/total/i.test(h)) totalIdx=i; });
+  if(!slotIdx.length) throw new Error('No slot time columns (like 6:00) found in the header');
+  let prev=-1;
+  const slots = slotIdx.map(i=>{
+    const [h,m]=head[i].split(':').map(Number);
+    let min=h*60+m;
+    while(min<=prev) min+=720;
+    prev=min;
+    return {label:head[i], min};
+  });
+  const data = rows.slice(1).filter(r=>(r[1]||'').trim()).map(r=>{
+    const mandate = slotIdx.map(i=>{ const v=(r[i]||'').trim(); return v===''?null:Number(v); });
+    const sum = mandate.reduce((a,b)=>a+(b||0),0);
+    const t = totalIdx>=0 && (r[totalIdx]||'').trim()!=='' ? Number(r[totalIdx]) : sum;
+    return {vendor:(r[0]||'').trim(), loc:(r[1]||'').trim(), mandate, total:t};
+  });
+  return {slots, rows:data};
+}
+const hhmm = m => String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+async function loadProjection(){
+  const url=$('csvUrl').value.trim();
+  store.set('ozi_csv_url',url);
+  $('projMsg').className='muted'; $('projMsg').textContent='Fetching…';
+  try{
+    const r = await fetch(url + (url.includes('?')?'&':'?') + 't=' + Date.now(), {cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const text = await r.text();
+    setProjection(buildProjection(text), '✓ Live from Google Sheet');
+    store.set('ozi_last_csv', text);
+  }catch(e){
+    $('projMsg').className='err';
+    $('projMsg').textContent='Could not fetch the live sheet ('+e.message+'), so the last saved projection is in use. Open this file in Chrome, or paste the CSV below.';
+  }
+}
+function setProjection(p, note){
+  proj=p;
+  $('projMsg').className='ok';
+  $('projMsg').textContent = (note||'✓')+' · '+p.rows.length+' locations · slots '+p.slots.map(s=>hhmm(s.min)).join(', ');
+  drawUploads(); render();
+}
+
+/* ---------- Upload boxes ---------- */
+function drawUploads(){
+  $('ups').innerHTML = proj.rows.map((r,i)=>`
+    <div class="up${att[r.loc]?' done':''}" data-i="${i}">
+      <b>${esc(r.loc)}</b>
+      <span class="muted" id="st${i}">${att[r.loc]?esc(att[r.loc].file)+' · '+att[r.loc].riders.length+' rows':'No file yet'}</span>
+      <label class="btn" style="background:#e7eef0;color:var(--ink)" tabindex="0">Choose file<input type="file" accept=".xlsx,.xls,.csv" data-i="${i}"></label>
+    </div>`).join('');
+  document.querySelectorAll('.up').forEach(box=>{
+    const i=+box.dataset.i;
+    box.querySelector('input').addEventListener('change',e=>{ if(e.target.files[0]) readFile(i,e.target.files[0]); e.target.value=''; });
+    box.querySelector('label').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();box.querySelector('input').click();} });
+    box.addEventListener('dragover',e=>{e.preventDefault();box.classList.add('drag')});
+    box.addEventListener('dragleave',()=>box.classList.remove('drag'));
+    box.addEventListener('drop',e=>{e.preventDefault();box.classList.remove('drag');const f=e.dataTransfer.files[0]; if(f) readFile(i,f);});
+  });
+}
+
+/* Minute of day from a Punch In value (string "2026-12-21 05:07:31", Date, or Excel serial) */
+function minuteOf(v){
+  if(v==null||v==='') return null;
+  if(v instanceof Date) return v.getHours()*60+v.getMinutes()+v.getSeconds()/60;
+  if(typeof v==='number'){ const f=v%1; return Math.round(f*86400)/60; }
+  const m=String(v).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if(!m) return null;
+  let h=+m[1]; const ap=(m[4]||'').toUpperCase();
+  if(ap==='PM'&&h<12) h+=12; if(ap==='AM'&&h===12) h=0;
+  return h*60+(+m[2])+(+(m[3]||0))/60;
+}
+function timeText(v){
+  if(v instanceof Date) return hhmm(v.getHours()*60+v.getMinutes());
+  const m=minuteOf(v); return m==null?'':hhmm(Math.floor(m));
+}
+
+function readFile(i,file){
+  const loc=proj.rows[i].loc;
+  const st=$('st'+i); st.textContent='Reading…';
+  const rd=new FileReader();
+  rd.onload=e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array',cellDates:false});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const json=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});
+      if(!json.length) throw new Error('sheet is empty');
+      const keys=Object.keys(json[0]);
+      const k = re => keys.find(x=>re.test(x));
+      const kIn=k(/punch\s*in/i), kId=k(/rider\s*id/i), kName=k(/rider\s*name|name/i), kVen=k(/vendor/i), kDate=k(/^date$/i);
+      if(!kIn) throw new Error('no "Punch In (IST)" column');
+      const riders=json.map(r=>({
+        id:String(r[kId]??'').trim()||String(r[kName]??'').trim(),
+        name:String(r[kName]??'').trim(), vendor:String(r[kVen]??'').trim(),
+        date:String(r[kDate]??'').trim(), min:minuteOf(r[kIn]), time:timeText(r[kIn])
+      })).filter(r=>r.id);
+      att[loc]={file:file.name,riders};
+      st.textContent=file.name+' · '+riders.length+' rows';
+      st.closest('.up').classList.add('done');
+      render();
+    }catch(err){ st.innerHTML='<span class="err">'+esc(err.message)+'</span>'; }
+  };
+  rd.readAsArrayBuffer(file);
+}
+
+/* ---------- Report ---------- */
+let last=null;
+function compute(){
+  const buf=Math.max(0,+$('buf').value||0);
+  const dates=[...new Set(Object.values(att).flatMap(a=>a.riders.map(r=>r.date)).filter(Boolean))].sort();
+  // Only slots whose window has opened count. For today's report, a slot appears once (slot time − buffer) has passed;
+  // for a past date every slot counts.
+  const d=new Date(), today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const repDate=dates.length?dates[dates.length-1]:today;
+  const nowMin=d.getHours()*60+d.getMinutes();
+  const idx=proj.slots.map((s,j)=>j).filter(j=> repDate<today || (repDate===today && nowMin>=proj.slots[j].min-buf));
+  const slots=idx.map(j=>proj.slots[j]);
+  const upcoming=proj.slots.filter((s,j)=>!idx.includes(j));
+  const locs=proj.rows.map(r=>{
+    const mandate=idx.map(j=>r.mandate[j]);
+    const total=upcoming.length?mandate.reduce((a,b)=>a+(b||0),0):r.total;
+    const a=att[r.loc];
+    if(!a) return {...r, mandate, total, has:false, actual:slots.map(()=>null), others:null, outside:[]};
+    const sets=slots.map(()=>new Set()); const matchedIds=new Set();
+    a.riders.forEach(rd=>{
+      if(rd.min==null) return;
+      slots.forEach((s,j)=>{
+        if(Math.abs(rd.min-s.min%1440)<=buf){ sets[j].add(rd.id); matchedIds.add(rd.id); }
+      });
+    });
+    // Others = riders (unique) whose punch-in is outside every open slot window
+    const seen=new Set();
+    const outside=a.riders.filter(rd=>!matchedIds.has(rd.id) && !seen.has(rd.id) && seen.add(rd.id));
+    return {...r, mandate, total, has:true, actual:sets.map(s=>s.size), others:outside.length, outside};
+  });
+  return {slots,upcoming,locs,buf,dates};
+}
+const gapCell = (g) => g==null?'<td></td>':`<td class="${g<0?'neg':g>0?'pos':''}">${g>0?'+':''}${g}</td>`;
+
+function render(){
+  if(!proj){ return; }
+  const R=last=compute();
+  const n=R.slots.length;
+  const dateTxt = R.dates.length? ' – '+R.dates.map(d=>{const x=new Date(d+'T00:00:00');return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}).join(', ') : '';
+  let h=`<table class="rep" id="rep"><tr><td class="title" colspan="${n+5}">Zippee OZI Attendance Report${esc(dateTxt)}</td></tr>
+  <tr class="hd"><th>Vendor</th><th>Location</th><th>Type</th>${R.slots.map(s=>`<th>${esc(s.label.padStart(5,'0'))}</th>`).join('')}<th>Others</th><th>Total</th></tr>`;
+  const gt={m:R.slots.map(()=>0),a:R.slots.map(()=>0),o:0,mt:0,at:0,any:false};
+  R.locs.forEach(l=>{
+    const aT=l.has?l.actual.reduce((x,y)=>x+y,0)+l.others:null;
+    h+=`<tr><td class="ven" rowspan="3">${esc(l.vendor)}</td><td rowspan="3">${esc(l.loc)}${l.has?'':'<br><span class="nofile">no file uploaded</span>'}</td>
+      <td>Mandate</td>${l.mandate.map(v=>`<td>${v==null?'':v}</td>`).join('')}<td></td><td>${l.total}</td></tr>
+      <tr><td>Actual</td>${l.actual.map(v=>`<td>${v==null?'':v}</td>`).join('')}<td>${l.has?l.others:''}</td><td>${aT==null?'':aT}</td></tr>
+      <tr><td>Gap</td>${l.has?l.actual.map((v,j)=>gapCell(v-(l.mandate[j]||0))).join('')+'<td></td>'+gapCell(aT-l.total):'<td></td>'.repeat(n+2)}</tr>`;
+    l.mandate.forEach((v,j)=>gt.m[j]+=v||0); gt.mt+=l.total;
+    if(l.has){gt.any=true; l.actual.forEach((v,j)=>gt.a[j]+=v); gt.o+=l.others; gt.at+=aT;}
+  });
+  h+=`<tr class="gt"><td rowspan="3" class="ven">All</td><td rowspan="3">Grand Total</td><td>Mandate</td>${gt.m.map(v=>`<td>${v}</td>`).join('')}<td></td><td>${gt.mt}</td></tr>
+     <tr class="gt"><td>Actual</td>${gt.any?gt.a.map(v=>`<td>${v}</td>`).join('')+`<td>${gt.o}</td><td>${gt.at}</td>`:'<td></td>'.repeat(n+2)}</tr>
+     <tr class="gt"><td>Gap</td>${gt.any?gt.a.map((v,j)=>gapCell(v-gt.m[j])).join('')+'<td></td>'+gapCell(gt.at-gt.mt):'<td></td>'.repeat(n+2)}</tr></table>`;
+  $('repWrap').innerHTML=h;
+
+  const withOut=R.locs.filter(l=>l.has&&l.outside.length);
+  $('extra').innerHTML = `<p class="muted">Windows: ${R.slots.map(s=>hhmm(s.min-R.buf)+'–'+hhmm(s.min+R.buf)).join(' · ')||'none open yet'}.`+
+    (R.upcoming.length?` Upcoming slots not counted yet: ${R.upcoming.map(s=>hhmm(s.min)).join(', ')} (they appear automatically when their window opens).`:'')+
+    ` Others = riders outside every open slot window. Total Actual = slots + Others. Gap = Actual − Mandate (red = short, green = extra).</p>`+
+    (withOut.length?`<details><summary>Riders counted in Others (${withOut.reduce((a,l)=>a+l.outside.length,0)})</summary>`+
+    withOut.map(l=>`<p style="margin:10px 0 0"><b>${esc(l.loc)}</b> – ${l.outside.length}</p><table class="mini"><tr><th>Rider ID</th><th>Name</th><th>Vendor</th><th>Punch in</th></tr>${l.outside.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.vendor)}</td><td>${esc(r.time)}</td></tr>`).join('')}</table>`).join('')+`</details>`:'');
+  $('dlXlsx').disabled=$('dlPng').disabled=false;
+}
+
+/* ---------- Excel export (styled like the manual report) ---------- */
+function downloadXlsx(){
+  const R=last, n=R.slots.length, cols=n+5;
+  const b={style:'thin',color:{rgb:'555555'}}, border={top:b,bottom:b,left:b,right:b};
+  const base={alignment:{horizontal:'center',vertical:'center'},border,font:{name:'Calibri',sz:12}};
+  const st=(extra)=>JSON.parse(JSON.stringify({...base,...extra,font:{...base.font,...(extra&&extra.font||{})}}));
+  const aoa=[], styles=[], merges=[];
+  const push=(cells,sty)=>{aoa.push(cells);styles.push(sty);};
+  push([document.querySelector('#rep .title').textContent,...Array(cols-1).fill('')], Array(cols).fill(st({fill:{fgColor:{rgb:'31849B'}},font:{sz:20,bold:true}})));
+  merges.push({s:{r:0,c:0},e:{r:0,c:cols-1}});
+  const yel=st({fill:{fgColor:{rgb:'FFFF00'}},font:{bold:true}});
+  push(['Vendor','Location','Type',...R.slots.map(s=>s.label.padStart(5,'0')),'Others','Total'],Array(cols).fill(yel));
+  const gapStyle=g=>st(g<0?{font:{bold:true,color:{rgb:'C62828'}}}:g>0?{font:{bold:true,color:{rgb:'1B7F3B'}}}:{});
+  const addBlock=(vendor,loc,m,mt,a,o,at,bold)=>{
+    const r0=aoa.length, extra=bold?{font:{bold:true},fill:{fgColor:{rgb:'E9F3F5'}}}:{};
+    const ven=st({fill:{fgColor:{rgb:'FFFF00'}},font:{bold:!!bold}}), nrm=st(extra);
+    const fillG=g=>({...gapStyle(g),...(bold?{fill:extra.fill}:{})});
+    push([vendor,loc,'Mandate',...m.map(v=>v==null?'':v),'',mt],[ven,nrm,...Array(n+3).fill(nrm)]);
+    push(['','','Actual',...(a?a:Array(n).fill('')),a?o:'',a?at:''],[ven,nrm,...Array(n+3).fill(nrm)]);
+    const gaps=a?a.map((v,j)=>v-(m[j]||0)):null;
+    push(['','','Gap',...(gaps?gaps:Array(n).fill('')),'',a?at-mt:''],[ven,nrm,nrm,...(gaps?gaps.map(fillG):Array(n).fill(nrm)),nrm,a?fillG(at-mt):nrm]);
+    merges.push({s:{r:r0,c:0},e:{r:r0+2,c:0}},{s:{r:r0,c:1},e:{r:r0+2,c:1}});
+  };
+  const gm=R.slots.map(()=>0), ga=R.slots.map(()=>0); let gmt=0,gat=0,go=0,any=false;
+  R.locs.forEach(l=>{
+    const at=l.has?l.actual.reduce((x,y)=>x+y,0)+l.others:null;
+    addBlock(l.vendor,l.loc,l.mandate,l.total,l.has?l.actual:null,l.others,at);
+    l.mandate.forEach((v,j)=>gm[j]+=v||0); gmt+=l.total;
+    if(l.has){any=true;l.actual.forEach((v,j)=>ga[j]+=v);go+=l.others;gat+=at;}
+  });
+  addBlock('All','Grand Total',gm,gmt,any?ga:null,go,gat,true);
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  aoa.forEach((row,r)=>row.forEach((_,c)=>{const ref=XLSX.utils.encode_cell({r,c}); if(!ws[ref]) ws[ref]={t:'s',v:''}; ws[ref].s=styles[r][c];}));
+  ws['!merges']=merges;
+  ws['!cols']=[{wch:16},{wch:22},{wch:10},...R.slots.map(()=>({wch:8})),{wch:9},{wch:8}];
+  ws['!rows']=[{hpt:34}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'OZI Attendance');
+  XLSX.writeFile(wb,'Zippee OZI Attendance Report'+(R.dates[0]?' '+R.dates[0]:'')+'.xlsx');
+}
+async function downloadPng(){
+  const c=await html2canvas($('rep'),{scale:2,backgroundColor:'#ffffff'});
+  const a=document.createElement('a'); a.href=c.toDataURL('image/png');
+  a.download='Zippee OZI Attendance Report'+(last.dates[0]?' '+last.dates[0]:'')+'.png'; a.click();
+}
+
+$('loadProj').addEventListener('click',loadProjection);
+$('usePaste').addEventListener('click',()=>{ try{ setProjection(buildProjection($('csvPaste').value)); $('manual').open=false; }catch(e){ $('projMsg').className='err'; $('projMsg').textContent=e.message; } });
+$('buf').addEventListener('input',()=>{ store.set('ozi_buf',$('buf').value); render(); });
+$('dlXlsx').addEventListener('click',downloadXlsx);
+$('dlPng').addEventListener('click',downloadPng);
+$('clearAll').addEventListener('click',()=>{ for(const k in att) delete att[k]; if(proj){drawUploads();render();} });
+
+// Show the 6 location boxes immediately, then refresh the mandate from the live sheet
+try{ setProjection(buildProjection(store.get('ozi_last_csv')||DEFAULT_CSV), 'Saved projection'); }
+catch(e){ setProjection(buildProjection(DEFAULT_CSV), 'Saved projection'); }
+loadProjection();
+// Re-check every minute so the next slot appears as soon as its window opens
+setInterval(()=>{ if(proj) render(); }, 60000);
+}
+</script>
+</body>
+</html>
