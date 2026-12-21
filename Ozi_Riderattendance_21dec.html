@@ -106,6 +106,7 @@ Zippee Wheels,Dwarka Planning,0,3,2,1,7,0,13
 Zippee Wheels,52 Planning,,2,,2,8,2,14
 Zippee Wheels,South Delhi Planning,,8,7,4,20,2,41
 Zippee Wheels,Saveri Planning,0,0,3,6,14,2,25`;
+const VENDOR = 'Zippee';   // only this vendor's riders are counted
 const WATERMARK = 'Powered By SASA Automation | Data Analyst Team | Zippee';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -186,7 +187,7 @@ function drawUploads(){
   $('ups').innerHTML = proj.rows.map((r,i)=>`
     <div class="up${att[r.loc]?' done':''}" data-i="${i}">
       <b>${esc(r.loc)}</b>
-      <span class="muted" id="st${i}">${att[r.loc]?esc(att[r.loc].file)+' · '+att[r.loc].riders.length+' rows':'No file yet'}</span>
+      <span class="muted" id="st${i}">${att[r.loc]?esc(att[r.loc].file)+' · '+att[r.loc].riders.length+' Zippee riders (of '+att[r.loc].allRows+' rows)':'No file yet'}</span>
       <label class="btn" style="background:#e7eef0;color:var(--ink)" tabindex="0">Choose file<input type="file" accept=".xlsx,.xls,.csv" data-i="${i}"></label>
     </div>`).join('');
   document.querySelectorAll('.up').forEach(box=>{
@@ -234,8 +235,11 @@ function readFile(i,file){
         name:String(r[kName]??'').trim(), vendor:String(r[kVen]??'').trim(),
         date:String(r[kDate]??'').trim(), min:minuteOf(r[kIn]), time:timeText(r[kIn])
       })).filter(r=>r.id);
-      att[loc]={file:file.name,riders};
-      st.textContent=file.name+' · '+riders.length+' rows';
+      // Keep only Vendor = "Zippee" (column D) before any counting
+      if(!kVen) throw new Error('no "Vendor" column found');
+      const zippee=riders.filter(r=>r.vendor.trim().toLowerCase()===VENDOR.toLowerCase());
+      att[loc]={file:file.name,riders:zippee,allRows:riders.length};
+      st.textContent=file.name+' · '+zippee.length+' Zippee riders (of '+riders.length+' rows)';
       st.closest('.up').classList.add('done');
       render();
     }catch(err){ st.innerHTML='<span class="err">'+esc(err.message)+'</span>'; }
@@ -303,7 +307,7 @@ function render(){
   const withOut=R.locs.filter(l=>l.has&&l.outside.length);
   $('extra').innerHTML = `<p class="muted">Windows: ${R.slots.map(s=>hhmm(s.min-R.buf)+'–'+hhmm(s.min+R.buf)).join(' · ')||'none open yet'}.`+
     (R.upcoming.length?` Upcoming slots not counted yet: ${R.upcoming.map(s=>hhmm(s.min)).join(', ')} (they appear automatically when their window opens).`:'')+
-    ` Others = riders outside every open slot window. Total Actual = slots + Others. Gap = Actual − Mandate (red = short, green = extra).</p>`+
+    ` Only riders with Vendor = ${VENDOR} are counted. Others = riders outside every open slot window. Total Actual = slots + Others. Gap = Actual − Mandate (red = short, green = extra).</p>`+
     (withOut.length?`<details><summary>Riders counted in Others (${withOut.reduce((a,l)=>a+l.outside.length,0)})</summary>`+
     withOut.map(l=>`<p style="margin:10px 0 0"><b>${esc(l.loc)}</b> – ${l.outside.length}</p><table class="mini"><tr><th>Rider ID</th><th>Name</th><th>Vendor</th><th>Punch in</th></tr>${l.outside.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.name)}</td><td>${esc(r.vendor)}</td><td>${esc(r.time)}</td></tr>`).join('')}</table>`).join('')+`</details>`:'');
   $('dlXlsx').disabled=$('dlPng').disabled=false;
