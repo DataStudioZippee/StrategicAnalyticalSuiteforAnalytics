@@ -39,6 +39,7 @@ table.rep .ven{background:var(--yel)}
 table.rep .neg{color:var(--red);font-weight:700}
 table.rep .pos{color:var(--green);font-weight:700}
 table.rep .gt td{font-weight:700;background:#e9f3f5}
+table.rep td.wm{text-align:right;font-size:13px;font-style:italic;color:#5b6670;background:#fff;padding:6px 10px}
 table.rep .nofile{color:var(--mute);font-size:13px}
 details{margin-top:10px}
 summary{cursor:pointer;font-weight:600}
@@ -105,6 +106,7 @@ Zippee Wheels,Dwarka Planning,0,3,2,1,7,0,13
 Zippee Wheels,52 Planning,,2,,2,8,2,14
 Zippee Wheels,South Delhi Planning,,8,7,4,20,2,41
 Zippee Wheels,Saveri Planning,0,0,3,6,14,2,25`;
+const WATERMARK = 'Powered By SASA Automation | Data Analyst Team | Zippee';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -294,7 +296,8 @@ function render(){
   });
   h+=`<tr class="gt"><td rowspan="3" class="ven">All</td><td rowspan="3">Grand Total</td><td>Mandate</td>${gt.m.map(v=>`<td>${v}</td>`).join('')}<td></td><td>${gt.mt}</td></tr>
      <tr class="gt"><td>Actual</td>${gt.any?gt.a.map(v=>`<td>${v}</td>`).join('')+`<td>${gt.o}</td><td>${gt.at}</td>`:'<td></td>'.repeat(n+2)}</tr>
-     <tr class="gt"><td>Gap</td>${gt.any?gt.a.map((v,j)=>gapCell(v-gt.m[j])).join('')+'<td></td>'+gapCell(gt.at-gt.mt):'<td></td>'.repeat(n+2)}</tr></table>`;
+     <tr class="gt"><td>Gap</td>${gt.any?gt.a.map((v,j)=>gapCell(v-gt.m[j])).join('')+'<td></td>'+gapCell(gt.at-gt.mt):'<td></td>'.repeat(n+2)}</tr>
+     <tr><td class="wm" colspan="${n+5}">${WATERMARK}</td></tr></table>`;
   $('repWrap').innerHTML=h;
 
   const withOut=R.locs.filter(l=>l.has&&l.outside.length);
@@ -337,6 +340,9 @@ function downloadXlsx(){
     if(l.has){any=true;l.actual.forEach((v,j)=>ga[j]+=v);go+=l.others;gat+=at;}
   });
   addBlock('All','Grand Total',gm,gmt,any?ga:null,go,gat,true);
+  const wmr=aoa.length;
+  push([WATERMARK,...Array(cols-1).fill('')], Array(cols).fill(st({alignment:{horizontal:'right',vertical:'center'},font:{sz:10,italic:true,color:{rgb:'5B6670'}}})));
+  merges.push({s:{r:wmr,c:0},e:{r:wmr,c:cols-1}});
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   aoa.forEach((row,r)=>row.forEach((_,c)=>{const ref=XLSX.utils.encode_cell({r,c}); if(!ws[ref]) ws[ref]={t:'s',v:''}; ws[ref].s=styles[r][c];}));
   ws['!merges']=merges;
