@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zippee – Myntra Performance Report</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#eef2f8;color:#111}
+header{background:linear-gradient(90deg,#003f8c,#0059b3);color:#fff;padding:16px 28px}
+header h1{margin:0;font-size:22px}
+main{max-width:1800px;margin:0 auto;padding:20px}
+.card{background:#fff;border-radius:12px;padding:18px 20px;margin-bottom:20px;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.card h2{margin:0 0 12px;font-size:18px;color:#0b1f3b}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+button{background:#0A66C2;border:0;border-radius:8px;padding:10px 16px;color:#fff;font-weight:700;cursor:pointer}
+button:disabled{background:#9aa9bd;cursor:not-allowed}
+input,select{padding:7px 8px;border:1px solid #b9c3d1;border-radius:6px;font:inherit}
+.msg{margin-top:10px;font-size:14px}
+.warn{color:#b91c1c;font-weight:600}
+.ok{color:#1B5E20}
+.scroll{overflow-x:auto;margin-top:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th{background:#0b4ea2;color:#fff;padding:11px 12px;white-space:nowrap;font-weight:600}
+td{padding:10px 12px;text-align:center;white-space:nowrap;border-bottom:1px solid #e3e6ec}
+th:first-child,td:first-child{text-align:left}
+td input{width:80px;text-align:center}
+.total td{background:#b7c9e8;font-weight:700;border-top:2px solid #0b4ea2}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-top:14px}
+.slot{border:2px dashed #9db4d3;border-radius:10px;padding:14px;background:#f8fbff}
+.slot.done{border:2px solid #2e7d32;background:#f3faf4}
+.slot.bad{border:2px solid #b91c1c;background:#fff5f5}
+.slot b{display:block;font-size:16px;color:#0b1f3b;margin-bottom:8px}
+.slot input{width:100%;background:#fff}
+.slot div{font-size:13px;margin-top:8px;overflow-wrap:anywhere}
+.cols{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;margin-top:10px}
+#report{background:#fff;padding:12px 0 0;min-width:max-content}
+#report h3{text-align:center;margin:4px 0 16px;color:#0b1f3b;font-size:26px}
+.foot{text-align:center;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Zippee – Myntra Performance Report</h1></header>
+<main>
+
+<section class="card">
+  <h2>1. Upload order files</h2>
+  <div class="row">
+    <label><input type="checkbox" id="overnight"> Include overnight orders</label>
+    <label>Report date &amp; time <input type="datetime-local" id="when"></label>
+  </div>
+  <div id="slots" class="slots"></div>
+  <div id="storeMsg" class="msg"></div>
+  <div id="fileMsg" class="msg"></div>
+  <div id="projMsg" class="msg">Loading projections…</div>
+</section>
+
+<section class="card" id="inputCard" hidden>
+  <h2>2. Projection and rider inputs</h2>
+  <div class="msg">Projected Orders come from the G-Sheet and can be edited. Paste riders straight from Excel: Actual Riders, Idle Rider, BF.</div>
+  <div class="scroll"><table id="inputs"></table></div>
+  <details class="msg"><summary>Choose report columns</summary><div class="cols" id="cols"></div></details>
+</section>
+
+<section class="card" id="reportCard" hidden>
+  <div class="row"><h2 style="margin:0">3. Final report</h2><button id="png">⬇ Download PNG</button></div>
+  <div class="scroll"><div id="report"></div></div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+/* ================= SETTINGS ================= */
+const PROJECTION_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vT9TO8jCWfO7hdQXF5vmwdOj7-VnsTZ-gtSGVfeO2ZepA6Za23hS2P7eCZUKX5vZBl6nWUexc5sPny5/pub?gid=0&single=true&output=csv";
+const DEEP_PAIN_MIN = 15;              // Deep Pain = more than this many minutes late
+
+// Published CSV with a "Store" column (Comet_Store tab). One upload box is made per store in it.
+const STORE_LIST_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZ-18de0srb6yUjkIVdVlZkZqzNAPD6XcLC8ZFPckoyAjTLxgpLekUd4KHoX95M2oqZP5ZUF9b19kQ/pub?gid=978541758&single=true&output=csv";
+const BACKUP_STORES = ["Jakkur","Basaweshwar"];   // used only if the sheet has never loaded
+
+// Store codes in file names, used to warn when a file is put in the wrong box.
+const STORE_CODES = {"64560":"jakkur"};
+
+// Cumulative % of the day's orders, by hour: [Sun, Mon, Tue, Wed, Thu, Fri, Sat]
+const HOUR_PCT = {
+ 6:[0,0,0,0,0,0,0], 7:[0.59,0.74,1.09,0.84,0.93,1.09,0.51], 8:[2.60,2.93,3.81,3.55,3.12,3.94,1.81],
+ 9:[6.57,6.69,8.39,7.96,8.11,7.88,10.88], 10:[11.02,11.35,13.94,13.44,13.48,13.51,10.88],
+ 11:[18.11,16.81,20.44,20.15,21.58,19.74,16.98], 12:[25.91,24.03,25.81,26.66,29.73,26.46,24.20],
+ 13:[34.54,31.10,33.87,32.85,36.84,33.57,32.05], 14:[42.45,37.18,40.87,38.63,43.05,40.94,39.64],
+ 15:[49.51,44.34,48.07,44.64,51.02,47.14,46.64], 16:[56.64,51.31,54.30,50.99,58.56,54.00,53.89],
+ 17:[64.01,57.76,60.18,58.48,65.94,60.02,61.95], 18:[71.58,65.32,65.94,66.58,72.89,67.99,68.59],
+ 19:[79.43,72.97,73.41,74.25,79.41,75.25,76.08], 20:[86.38,80.87,81.12,81.05,85.75,82.96,83.23],
+ 21:[90.74,87.60,88.18,89.10,90.90,89.70,89.63], 22:[96.10,95.01,95.92,95.15,95.73,95.48,95.66],
+ 23:[100,100,100,100,100,100,100]
+};
+
+/* ================= REPORT COLUMNS =================
+   Reorder, rename or add lines here. on:true = shown by default. */
+const pct = (a,b) => b ? a/b*100 : 0;
+const P2 = v => v.toFixed(2)+"%";
+const dash = v => v===null ? "—" : v;
+const COLUMNS = [
+ {name:"Store",             on:true, val:s=>esc(s.label)},
+ {name:"Projected Orders",  on:true, val:s=>dash(s.full)},
+ {name:"Hourly Projection", on:true, val:s=>dash(s.till)},
+ {name:"Total Orders",      on:true, val:s=>s.total},
+ {name:"Cancelled %",       on:true, val:s=>P2(pct(s.cancelled+s.attempted,s.total))},
+ {name:"Delivered Orders",  on:true, val:s=>s.delivered},
+ {name:"Breach %",          on:true, val:s=>P2(pct(s.breach,s.delivered)), css:s=>{const p=pct(s.breach,s.delivered);return "font-weight:700;color:"+(p<4?"#1B5E20":p<=8?"#B8860B":"#B71C1C")}},
+ {name:"Deep Pain %",       on:true, val:s=>P2(pct(s.deep,s.delivered)), css:s=>"font-weight:700;color:"+(pct(s.deep,s.delivered)<5?"#1B5E20":"#B71C1C")},
+ {name:"Actual Riders",     on:true, val:s=>dash(s.riders)},
+ {name:"Idle Rider",        on:true, val:s=>dash(s.idle)},
+ {name:"BF",                on:true, val:s=>s.bf===null?"—":+s.bf.toFixed(2)},
+ {name:"Attainment %",      on:true, val:s=>s.till?P2(pct(s.total,s.till)):"—", css:s=>"font-weight:700;"+(!s.isTotal&&s.till&&s.total>s.till?"background:#FFD54F":"")},
+ {name:"Deep Pain Orders",  on:true, val:s=>s.deep},
+ {name:"Additional Orders", on:true, val:s=>dash(s.extra)},
+ {name:"Delivery %",        on:false,val:s=>P2(pct(s.delivered,s.total))},
+ {name:"Cancelled Orders",  on:false,val:s=>s.cancelled},
+ {name:"RTO / Attempted",   on:false,val:s=>s.attempted},
+ {name:"Open Orders",       on:false,val:s=>s.total-s.delivered-s.cancelled-s.attempted},
+ {name:"Breached Orders",   on:false,val:s=>s.breach},
+ {name:"Unique Riders",     on:false,val:s=>s.unique}
+];
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const clean = v => { const s=String(v??"").trim(); return (s==="—"||s==="-")?"":s; };
+const normStore = s => clean(s).toLowerCase().replace(/_/g," ").replace(/\s+/g," ");
+const label = s => s.replace(/\b\w/g,c=>c.toUpperCase());
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => { const s=String(v??"").replace(/,/g,"").trim(); return s===""||isNaN(s)?null:Number(s); };
+const store = { get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
+
+function parseCSV(t){
+  t=t.replace(/^\uFEFF/,""); const out=[]; let r=[],f="",q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c==='"') q=true;
+    else if(c===","){r.push(f);f=""}
+    else if(c==="\n"){r.push(f);out.push(r);r=[];f=""}
+    else if(c!=="\r") f+=c;
+  }
+  if(f!==""||r.length){r.push(f);out.push(r)}
+  return out;
+}
+function toObjects(rows){ const h=(rows[0]||[]).map(x=>String(x??"").trim()); return rows.slice(1).filter(r=>r.some(c=>clean(c)!=="")).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??""]))); }
+function parseDate(v){ // DD-MM-YYYY HH:MM:SS, DD/MM/YYYY or YYYY-MM-DD HH:MM:SS
+  const s=clean(v); let m;
+  if(m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:[ T](\d{1,2}):(\d{2}))?/)) return new Date(+m[3],m[2]-1,+m[1],+(m[4]||0),+(m[5]||0));
+  if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/)) return new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));
+  return null;
+}
+
+/* ================= HEADER MAPPING ================= */
+const NEEDED = ["Tracking Number","Order Date","Order Status","Promise Type","Promise Breach","Rider ID"];
+function mapOrder(o){
+  const st=clean(o["Order Status"]).toLowerCase(), b=clean(o["Promise Breach"]).match(/breached\D*(\d+)?/i);
+  return { id:clean(o["Tracking Number"]), time:parseDate(o["Order Date"]), overnight:/overnight/i.test(o["Promise Type"]),
+    status: st==="delivered"?"delivered":st.includes("cancel")?"cancelled":/^(rto|undelivered|attempted)/.test(st)?"attempted":"open",
+    breached:!!b, late:b?Number(b[1]||0):0, rider:clean(o["Rider ID"]) };
+}
+
+/* ================= STATE ================= */
+let stores=[];           // [{key, name}] from the store sheet
+let uploads={};          // store key -> {name, code, orders} or {name, error}
+let projections=[];      // {date, stores}
+let inputs={};           // store -> {full, fullEdited, riders, idle, bf}
+
+/* ================= STORE LIST (one upload box per store) ================= */
+const baseName = s => normStore(s).replace(/ ?mnow$/,"").trim();
+function parseStoreList(text){
+  const rows=parseCSV(text), h=(rows[0]||[]).map(x=>clean(x).toLowerCase()), c=h.indexOf("store");
+  if(c<0) throw new Error("no Store column");
+  return rows.slice(1).map(r=>clean(r[c])).filter(Boolean);
+}
+function setStores(names){
+  const seen=new Set(), next=names.map(n=>({key:baseName(n),name:n.trim()})).filter(s=>s.key&&!seen.has(s.key)&&seen.add(s.key));
+  if(JSON.stringify(next)===JSON.stringify(stores)) return;
+  stores=next; renderSlots(); refresh(true);
+}
+async function fetchStores(){
+  try{
+    const r=await fetch(STORE_LIST_CSV_URL,{cache:"no-store"}); if(!r.ok) throw 0;
+    const names=parseStoreList(await r.text()); if(!names.length) throw 0;
+    store.set("myntraStoreList",names); $("storeMsg").innerHTML=""; setStores(names);
+  }catch(e){
+    $("storeMsg").innerHTML='<span class="warn">The store sheet could not be loaded, so the last known store list is shown.</span>';
+    if(!stores.length) setStores(store.get("myntraStoreList")||BACKUP_STORES);
+  }
+}
+function renderSlots(){
+  $("slots").innerHTML=stores.map((s,i)=>{ const u=uploads[s.key];
+    return `<div class="slot ${u?(u.error?"bad":"done"):""}"><b>${esc(s.name)}</b><input type="file" data-i="${i}" aria-label="Upload ${esc(s.name)} file" accept=".csv,.xlsx,.xls"><div class="${u?(u.error?"warn":"ok"):""}">${
+      !u?"No file uploaded":u.error?esc(u.error):`✔ ${esc(u.name)} · ${u.orders.length} orders`}</div></div>`; }).join("");
+}
+
+/* ================= FILE LOADING ================= */
+async function readFile(file){
+  let rows;
+  if(/\.csv$/i.test(file.name)) rows=parseCSV(await file.text());
+  else { const wb=XLSX.read(await file.arrayBuffer(),{type:"array"}); rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:""}); }
+  const objs=toObjects(rows), missing=NEEDED.filter(n=>!Object.keys(objs[0]||{}).includes(n));
+  if(!objs.length) throw new Error(file.name+" has no orders.");
+  if(missing.length) throw new Error(file.name+" is missing these columns: "+missing.join(", "));
+  return {name:file.name, code:(file.name.match(/(\d{5})_MNOW/i)||[])[1]||"", orders:objs.map(mapOrder).filter(o=>o.id)};
+}
+$("slots").addEventListener("change", async e=>{
+  const s=stores[e.target.dataset.i], f=e.target.files[0]; if(!s||!f) return;
+  try{ uploads[s.key]=await readFile(f); }catch(x){ uploads[s.key]={name:f.name,error:x.message}; }
+  const last=lastOrder(active().flatMap(a=>a.orders)); if(last) setWhen(last);
+  renderSlots(); refresh(true);
+});
+const active = () => stores.filter(s=>uploads[s.key]?.orders).map(s=>({...s,file:uploads[s.key].name,code:uploads[s.key].code,orders:uploads[s.key].orders}));
+const lastOrder = list => list.reduce((m,o)=>o.time&&(!m||o.time>m)?o.time:m,null);
+function setWhen(d){ const p=n=>String(n).padStart(2,"0"); $("when").value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+const when = () => $("when").value ? new Date($("when").value) : new Date();
+
+function uploadWarnings(){
+  const a=active(), out=[], owner={};
+  a.forEach(s=>{ const c=STORE_CODES[s.code]; if(c&&c!==s.key) out.push(`${s.file} looks like the ${label(c)} file, but it is in the ${s.name} box.`);
+    let same=0,other=""; s.orders.forEach(o=>{ if(owner[o.id]&&owner[o.id]!==s.name){same++;other=owner[o.id]} else owner[o.id]=s.name; });
+    if(same) out.push(`${same} orders are in both the ${other} and ${s.name} files. They are counted only under ${other}.`); });
+  const days=[...new Set(a.map(s=>lastOrder(s.orders)?.toDateString()).filter(Boolean))];
+  if(days.length>1) out.push("The uploaded files are for different dates.");
+  return out;
+}
+
+/* ================= PROJECTION ================= */
+function loadProjectionCSV(text){
+  const rows=parseCSV(text), heads=(rows[0]||[]).map(normStore);
+  projections=rows.slice(1).map(r=>{ const date=parseDate(r[0]); if(!date) return null;
+    const stores={}; heads.forEach((h,i)=>{ if(i&&h){ const v=num(r[i]); if(v!==null) stores[h]=v; } });
+    return {date,stores}; }).filter(Boolean).sort((a,b)=>a.date-b.date);
+}
+async function fetchProjections(){
+  try{ const r=await fetch(PROJECTION_CSV_URL); if(!r.ok) throw 0; loadProjectionCSV(await r.text()); if(!projections.length) throw 0; }
+  catch(e){ projections=[]; }
+  refresh(true);
+}
+// Match a store name from the sheet to a projection column, allowing short names and small spelling differences
+function editDistance(a,b){ let p=[...Array(b.length+1).keys()]; for(let i=1;i<=a.length;i++){ const n=[i]; for(let j=1;j<=b.length;j++) n[j]=Math.min(p[j]+1,n[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=n; } return p[b.length]; }
+function projectionKey(key){
+  const heads=[...new Set(projections.flatMap(p=>Object.keys(p.stores)))].filter(h=>!/^(grand )?total/.test(h)), n=key.split(" ").length;
+  for(const test of [h=>baseName(h)===key, h=>key.length>3&&baseName(h).startsWith(key+" "), h=>key.length>6&&editDistance(baseName(h).split(" ").slice(0,n).join(" "),key)<=2]){
+    const m=heads.filter(test); if(m.length===1) return m[0]; if(m.length>1) return null; }
+  return null;
+}
+function projectionRow(){ const d=when(), end=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1); return projections.filter(p=>p.date<end).pop()||null; } // same date, else latest earlier
+function cumulativePct(){ const d=when(); return (HOUR_PCT[d.getHours()]||[0,0,0,0,0,0,0])[d.getDay()]; }
+
+/* ================= CALCULATION ================= */
+function calculate(){
+  const seen=new Set(), incl=$("overnight").checked, c=cumulativePct(); let skipped=0;
+  const rows=active().map(s=>{
+    const pk=projectionKey(s.key), i=inputs[s.key]||{}, riders=new Set();
+    const x={key:s.key,name:s.name,matched:!!pk,label:pk?label(pk):s.name,total:0,delivered:0,attempted:0,cancelled:0,breach:0,deep:0};
+    s.orders.forEach(o=>{
+      if(seen.has(o.id)) return; seen.add(o.id);
+      if(o.overnight&&!incl){skipped++;return}
+      x.total++; if(o.rider) riders.add(o.rider);
+      if(o.status!=="open") x[o.status]++;
+      if(o.status==="delivered"&&o.breached){ x.breach++; if(o.late>DEEP_PAIN_MIN) x.deep++; }
+    });
+    x.unique=riders.size; x.full=i.full??null; x.riders=i.riders??null; x.idle=i.idle??null; x.bf=i.bf??null;
+    x.till=x.full===null?null:Math.round(x.full*c/100); x.extra=x.till===null?null:Math.max(x.total-x.till,0);
+    return x;
+  });
+  return {rows,skipped};
+}
+function totalRow(rows){
+  const sum=k=>{ const v=rows.map(r=>r[k]).filter(x=>x!==null); return v.length?v.reduce((a,b)=>a+b,0):null; };
+  const t={label:"Total",isTotal:true}; ["full","till","total","delivered","attempted","cancelled","breach","deep","riders","idle","extra","unique"].forEach(k=>t[k]=sum(k));
+  if(rows.some(r=>r.full===null)){ t.full=t.till=t.extra=null; }   // never compare all orders with part of the projection
+  const b=rows.map(r=>r.bf).filter(x=>x!==null); t.bf=b.length?b.reduce((a,c)=>a+c,0)/b.length:null;
+  return t;
+}
+
+/* ================= RENDER ================= */
+function refresh(reloadProjection){
+  const p=projectionRow();
+  if(reloadProjection){ stores.forEach(s=>{ const i=inputs[s.key]??={}, pk=projectionKey(s.key); if(!i.fullEdited) i.full = p&&pk in p.stores ? p.stores[pk] : null; }); }
+  const d=when(), same=p&&p.date.toDateString()===d.toDateString();
+  $("projMsg").innerHTML = !projections.length ? '<span class="warn">Projections could not be loaded from the G-Sheet. Type Projected Orders in step 2.</span>'
+    : !p ? '<span class="warn">The G-Sheet has no projection on or before this date.</span>'
+    : `<span class="${same?"ok":"warn"}">Projection used: ${p.date.toLocaleDateString("en-GB")}${same?"":" (no row for the report date, so the latest earlier one is used)"} · ${cumulativePct()}% of the day expected by this hour</span>`;
+  const {rows,skipped}=calculate();
+  document.querySelectorAll(".auto").forEach(x=>x.remove());
+  const note=(t,c)=>{ const e=document.createElement("div"); e.className="auto "+c; e.textContent=t; $("fileMsg").append(e); };
+  uploadWarnings().forEach(w=>note(w,"warn"));
+  if(projections.length) rows.filter(r=>r.full===null).forEach(r=>note(`No projection found for ${r.name} in the G-Sheet. Type its Projected Orders in step 2.`,"warn"));
+  if(skipped) note(skipped+" overnight orders excluded.","");
+  $("inputCard").hidden=$("reportCard").hidden=!rows.length;
+  if(!rows.length) return;
+  renderInputs(rows); renderReport();
+}
+const FIELDS=["full","riders","idle","bf"];
+function renderInputs(rows){
+  $("inputs").innerHTML=`<tr><th>Store</th><th>Projected Orders</th><th>Actual Riders</th><th>Idle Rider</th><th>BF</th></tr>`+
+    rows.map(r=>`<tr><td>${esc(r.label)}</td>${FIELDS.map(f=>`<td><input inputmode="decimal" data-s="${esc(r.key)}" data-f="${f}" value="${inputs[r.key]?.[f]??""}"></td>`).join("")}</tr>`).join("");
+}
+$("inputs").addEventListener("input",e=>{ const {s,f}=e.target.dataset; if(s){ inputs[s][f]=num(e.target.value); if(f==="full") inputs[s].fullEdited=inputs[s].full!==null; renderReport(); } });
+$("inputs").addEventListener("paste",e=>{
+  if(!e.target.dataset.s) return; e.preventDefault();
+  const cells=e.clipboardData.getData("text").replace(/\r/g,"").replace(/\n$/,"").split("\n").map(r=>r.split("\t"));
+  const trs=[...$("inputs").querySelectorAll("tr")].slice(1), r0=trs.indexOf(e.target.closest("tr")), c0=FIELDS.indexOf(e.target.dataset.f);
+  cells.forEach((row,i)=>row.forEach((v,j)=>{ const box=trs[r0+i]?.querySelectorAll("input")[c0+j]; if(box){ box.value=v.trim(); inputs[box.dataset.s][box.dataset.f]=num(v); if(box.dataset.f==="full") inputs[box.dataset.s].fullEdited=num(v)!==null; } }));
+  renderReport();
+});
+function renderReport(){
+  const {rows}=calculate(), cols=COLUMNS.filter(c=>c.on);
+  const tr=(s,k)=>`<tr class="${k}">${cols.map(c=>`<td style="${c.css?c.css(s):""}">${c.val(s)}</td>`).join("")}</tr>`;
+  const time=when().toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit"});
+  $("report").innerHTML=`<h3>Myntra Performance Report | ${time}</h3><table><tr>${cols.map(c=>`<th>${c.name}</th>`).join("")}</tr>${rows.map(r=>tr(r,"")).join("")}${rows.length>1?tr(totalRow(rows),"total"):""}</table><div class="foot">Powered by SASA Automation | Zippee</div>`;
+}
+$("cols").innerHTML=COLUMNS.map((c,i)=>`<label><input type="checkbox" data-c="${i}"${c.on?" checked":""}${i?"":" disabled"}> ${c.name}</label>`).join("");
+$("cols").addEventListener("change",e=>{ COLUMNS[e.target.dataset.c].on=e.target.checked; renderReport(); });
+$("overnight").addEventListener("change",()=>refresh(false));
+$("when").addEventListener("change",()=>refresh(true));
+$("png").addEventListener("click",async()=>{
+  const el=$("report"), cv=await html2canvas(el,{scale:2,backgroundColor:"#ffffff",width:el.scrollWidth,windowWidth:Math.max(el.scrollWidth+80,document.documentElement.clientWidth)});
+  const a=document.createElement("a"); a.download="Myntra_Performance_Report.png"; a.href=cv.toDataURL("image/png"); a.click();
+});
+setWhen(new Date()); fetchStores(); fetchProjections();
+setInterval(fetchStores,60000);   // new stores in the sheet appear without a page reload
+</script>
+</body>
+</html>
