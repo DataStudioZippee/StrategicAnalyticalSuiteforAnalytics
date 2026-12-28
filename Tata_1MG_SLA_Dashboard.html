@@ -28,10 +28,21 @@ body::before{content:"";position:fixed;inset:0;background:rgba(255,255,255,.22);
 input[type=file]{width:100%;padding:16px;border-radius:14px;border:2px dashed #5b7cff;background:rgba(255,255,255,0.55);font-size:15px;cursor:pointer}
 input[type=file].over{background:rgba(255,255,255,.85);border-color:var(--primary-900)}
 .window-note{margin-top:10px;font-size:12px;font-weight:600;color:var(--primary-900);background:rgba(255,255,255,.7);padding:10px 14px;border-radius:10px;display:inline-block;line-height:1.7}
+.date-row{margin-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;background:rgba(255,255,255,.8);padding:12px 16px;border-radius:12px;color:var(--primary-900)}
+.date-row[hidden]{display:none}
+.date-row label{font-size:15px;font-weight:800}
+.date-row select{padding:8px 12px;border-radius:10px;border:1px solid #9fb3d9;background:#fff;font-size:14px;font-weight:600;color:var(--primary-900);min-width:260px;max-width:100%;cursor:pointer}
+.date-row select:focus-visible{outline:3px solid #5b7cff;outline-offset:2px}
+.date-hint{font-size:12px;font-weight:600;opacity:.85}
 .status{margin-top:14px;padding:13px 16px;border-radius:12px;font-size:14px;font-weight:600;line-height:1.6;background:rgba(255,255,255,0.8);color:#333}
 .status.err{background:#ffe2e2;color:#9b1c1c}
 .status.ok{background:#e3f7e8;color:#14632b}
 .status.warn{background:#fff4d6;color:#8a5a00}
+.sheet-src{margin-top:12px;background:rgba(255,255,255,.7);border-radius:12px;padding:10px 14px;font-size:13px;color:var(--primary-900)}
+.sheet-src summary{cursor:pointer;font-weight:700}
+.sheet-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.sheet-row input{flex:1 1 380px;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid #9fb3d9;font-size:13px}
+.sheet-help{margin-top:8px;font-weight:600;line-height:1.6}
 .formula{margin-top:24px;background:rgba(255,255,255,0.72);padding:20px;border-radius:16px;line-height:1.9;box-shadow:0 6px 18px rgba(0,0,0,0.08);font-size:14px}
 .formula b{color:var(--primary-900)}
 .btn{background:var(--primary-900);color:#fff;border:none;padding:11px 20px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
@@ -41,21 +52,29 @@ input[type=file].over{background:rgba(255,255,255,.85);border-color:var(--primar
 .btn-sm{padding:9px 16px;font-size:13px}
 .btn-secondary{background:#e6ebf3;color:var(--primary-900)}
 .btn-secondary:hover{background:#d3dcea}
+.btn-icon{display:inline-flex;align-items:center;justify-content:center;padding:7px 12px}
+.btn-icon svg{display:block}
 .all-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin:24px 0 15px}
+.store-head{margin-top:48px;padding:14px 22px;border-radius:14px;background:linear-gradient(90deg,rgba(0,63,140,.9),rgba(0,89,179,.9));
+  color:#fff;font-size:22px;font-weight:800;text-align:center;box-shadow:var(--card-shadow)}
+.store-head span{display:block;font-size:13px;font-weight:600;opacity:.85;margin-top:2px}
 .report-block{display:flex;flex-direction:column;align-items:center;margin-top:40px;min-width:0}
 .report-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-bottom:12px}
 .table-box{overflow:auto;max-width:100%;min-width:0}
 table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant-numeric:tabular-nums;color:var(--ink)}
-.eod-table th,.eod-table td{min-width:76px;padding:11px 12px;border:1px solid var(--cell-border);text-align:center;font-size:14px;white-space:nowrap}
+.eod-table th,.eod-table td{min-width:56px;padding:4px 12px;line-height:1.35;border:1px solid var(--cell-border);text-align:center;font-size:14px;white-space:nowrap}
 .eod-table th{background:var(--primary-900);color:#fff;font-weight:700}
-.eod-table th.title{background:var(--title-band);color:#000;font-size:22px;font-weight:800;padding:16px 18px}
+.eod-table th.title{background:var(--title-band);color:#000;font-size:22px;font-weight:800;padding:8px 16px;white-space:normal;line-height:1.25}
+/* the title takes no width of its own, so every column is only as wide as its own text */
+.eod-table .title-in{width:0;min-width:100%}
+.eod-table .title-in .t2{display:block;font-size:16px;font-weight:700;margin-top:2px}
 .eod-table th.grp{background:#00336f;letter-spacing:.06em}
-.eod-table td.first{text-align:left;min-width:120px}
+.eod-table td.first{text-align:left}
 .eod-table td.key{font-weight:700}
 .eod-table tr.main td{font-weight:700}
 .eod-table tr.sub td.lab{padding-left:30px;font-weight:400}
 .eod-table tr.total td{background:var(--total-row);font-weight:700}
-.eod-table td.powered{background:var(--footer-row);font-weight:700;font-size:13px;letter-spacing:.5px;padding:12px}
+.eod-table td.powered{background:var(--footer-row);font-weight:700;font-size:13px;letter-spacing:.5px;padding:6px 12px}
 .eod-table td.t-good{background:var(--good);font-weight:700}
 .eod-table td.t-warn{background:var(--warn);font-weight:700}
 .eod-table td.t-bad{background:var(--bad);font-weight:700}
@@ -64,7 +83,7 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#003f8c;color:#fff;
   padding:11px 18px;border-radius:10px;font-size:14px;font-weight:600;max-width:calc(100% - 32px);opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:var(--card-shadow)}
 #toast.show{opacity:1}
-@media(max-width:768px){.header{flex-direction:column;text-align:center;padding:18px}.header h1{font-size:24px}.main-card{padding:18px}.all-actions{justify-content:center}}
+@media(max-width:768px){.header{flex-direction:column;text-align:center;padding:18px}.header h1{font-size:24px}.main-card{padding:18px}.all-actions{justify-content:center}.store-head{font-size:19px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -74,29 +93,55 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
 <div class="container">
   <div class="header">
     <h1>Zippee – Tata 1MG SLA Dashboard</h1>
-    <div class="tag">Malad store</div>
+    <div class="tag" id="storeTag">Stores from the store list sheet</div>
   </div>
 
   <div class="main-card">
     <div class="upload-title">Upload Detailed Report CSV</div>
     <input type="file" id="fileInput" accept=".csv,text/csv" aria-label="Upload Detailed Report CSV">
-    <div class="window-note">Upload the <b>Detailed Report</b> export (Current Status, Creation Time, Marketplace Order Date, Ideal Delivery End,
-      Reached Delivery At, Delivery Pincode, Delivery Lat/Lng, Rider User ID). The file is read in this browser and is not uploaded anywhere.</div>
+    <div class="window-note">Upload the <b>Detailed Report</b> export (Warehouse Name, Current Status, Creation Time, Marketplace Order Date, Ideal Delivery End,
+      Reached Delivery At, Delivery Pincode, Delivery Lat/Lng, Rider User ID). Orders are split by store using Warehouse Name. The file is read in this browser and is not uploaded anywhere.</div>
 
+    <div class="date-row" id="dateRow" hidden>
+      <label for="dateSel">Creation Date</label>
+      <select id="dateSel"></select>
+      <span class="date-hint">Starts on today on every upload. Pick another date or All dates to rebuild the reports.</span>
+    </div>
     <div class="status" id="dataStatus">No file loaded yet. Upload the Detailed Report CSV to build the reports.</div>
     <div class="status" id="pinStatus" hidden></div>
     <div class="status err" id="errStatus" hidden></div>
+    <div class="status" id="storeStatus">Loading the store list from Google Sheets&hellip;</div>
+    <details class="sheet-src">
+      <summary>Store list sheet and road distance links</summary>
+      <div class="sheet-row">
+        <input type="url" id="sheetUrl" aria-label="Published CSV link of the store list sheet" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&amp;single=true&amp;output=csv">
+        <button class="btn btn-sm" id="sheetSave" type="button">Save and reload</button>
+        <button class="btn btn-sm btn-secondary" id="sheetReload" type="button">Reload store list</button>
+      </div>
+      <div class="sheet-help">Paste the link from Google Sheets → File → Share → Publish to the web → the store list tab → Comma-separated values (.csv). The link is saved in this browser.</div>
+      <div class="sheet-row">
+        <input type="url" id="roadUrl" aria-label="Road distance web app link" placeholder="https://script.google.com/macros/s/…/exec">
+        <button class="btn btn-sm" id="roadSave" type="button">Save road distance link</button>
+      </div>
+      <div class="sheet-help">Road distance: paste the Web app link (ending in /exec) from Apps Script → Deploy → Manage deployments. The dashboard already has the Zippee link built in; paste a link here only to use a different one (saved in this browser). Click Save with the box empty to go back to the built-in link.</div>
+    </details>
 
     <div class="formula">
       <b>Metrics Logic:</b><br>
-      <b>Slot</b> = Ideal Delivery End − Marketplace Order Date. 30 minutes or less is a <b>30 Min</b> order, anything longer is a <b>45 Min</b> order.<br>
-      <b>Time Taken</b> = Reached Delivery At − Marketplace Order Date. <b>Breach</b> = Time Taken is more than 30 minutes for a 30 Min order, or more than 45 minutes for a 45 Min order.<br>
-      <b>Deep Pain (DP)</b> = Time Taken is more than 45 minutes for a 30 Min order, or more than 60 minutes for a 45 Min order. Breach counts in the KPI report leave DP orders out.<br>
-      <b>Hour</b> = hour of Creation Time. <b>Order Distance</b> = straight-line km from the Malad store, grouped &lt;3, 3–5 and &gt;5. In the hourly report, &lt;3 turns <b>green</b> when it is higher than 3–5, and 3–5 turns <b>yellow</b> when it is higher than &lt;3.<br>
+      <b>Stores and reports</b> = from the store list Google Sheet. Each column is one store: <b>Darkstore</b> is matched to Warehouse Name in the file, <b>Rename</b> is the name used in the reports, and each report row says <b>Yes</b> or <b>No</b> for that store. The sheet is read again every time you upload a file.<br>
+      <b>Slot</b> = Ideal Delivery End − Marketplace Order Date. Up to 35 minutes is a <b>30 Min</b> order, and 36 to 50 minutes is a <b>45 Min</b> order. In <b>Malad</b>, 51 to 90 minutes is a <b>60 Min</b> order and more than 90 minutes is a <b>120 Min</b> order. In other stores (Rohtas Nagar, Dwarka), everything more than 50 minutes is a <b>60 Min</b> order, as the 120 Min model is live only in Malad.<br>
+      <b>Time Taken</b> = Reached Delivery At − Marketplace Order Date. <b>Breach</b> = Time Taken is more than the slot's SLA: more than 30 minutes for a 30 Min order, more than 45 minutes for a 45 Min order, more than 60 minutes for a 60 Min order, or more than 120 minutes for a 120 Min order.<br>
+      <b>Long Tail</b> = Time Taken is more than 2× the SLA: more than 60 minutes for a 30 Min order, more than 90 minutes for a 45 Min order, more than 120 minutes for a 60 Min order, or more than 240 minutes for a 120 Min order. Long Tail orders are also breaches, so the <b>Breach</b> row of each slot includes them. <b>Breach%</b> = Breach ÷ the slot's delivered orders, and <b>Long Tail %</b> = Long Tail ÷ the slot's delivered orders.<br>
+      <b>120 Min Orders in the KPI report</b> = shown only for <b>Malad</b>, where the 120 Min model is live (0 on a day with none). Other stores show 30 Min, 45 Min and 60 Min only. <b>30 Min Orders</b> are shown for every store (0 on a day with none).<br>
+      <b>Total Breach (row 3)</b> = the Total Breach of every slot added together (30 + 45 + 60 Min, plus 120 Min in Malad), Long Tail included. <b>Breach % (row 3.1)</b> = Total Breach ÷ the delivered orders of every slot together (normally the same as Delivered). The slot groups follow from row 4.<br>
+      <b>Total Orders</b> counts every order. The slot groups in the KPI report count delivered orders only, so their total is the Delivered number.<br>
+      <b>Hour</b> = hour of Creation Time. <b>Order Distance</b> = road km by the shortest driving route from the order's own store (Google Maps, through the Apps Script web app), grouped &lt;3, 3–5 and &gt;5. Distances already found are remembered in this browser, so only new locations are looked up. If a road distance can't be found, straight-line km is used for that order and the status box says how many. In the hourly report, &lt;3 turns <b>green</b> when it is higher than 3–5, and 3–5 turns <b>yellow</b> when it is higher than &lt;3.<br>
       <b>Riders</b> = unique Rider User IDs in the hour. <b>Idle Riders</b> = riders who took orders before and after that hour but none in it.<br>
-      <b>Breach Orders Report</b> = every delivered order that breached, with its Zippee AWB, listed by creation time. DP orders are marked in red.<br>
-      <b>Pincode Report</b> = breached orders by hour and Delivery Pincode. Any pincode not in the usual list is added to <b>West</b> automatically.<br>
-      <b>Hours shown</b> = for today's file, from 07:00 up to the hour the report is made (the time is in each report heading). For an older file, the full day up to 22:00.
+      <b>Breach Orders Report</b> = every delivered order that breached, with its Zippee AWB, slot (30, 45, 60, or 120 Min in Malad) and minutes late, listed by creation time. Long Tail orders are marked in red. The <b>copy icon</b> copies only the order rows, without the header row or the S. No column (starting from Zippee AWB), as plain cells (only the Delay colours are kept) so you can paste them straight into Excel.<br>
+      <b>Pincode Breach Report</b> = breached orders by hour and Delivery Pincode. Malad splits pincodes into West and East, and any pincode not in the usual list is added to <b>West</b> automatically. Other stores show every pincode they delivered to in the file.<br>
+      <b>Consolidated Report</b> = the KPI report for every store side by side, one column per store, plus a <b>Total</b> column for all of them together (shown first). A store gets a column when the sheet's Consolidated row says <b>Yes</b> for it (a missing row counts as Yes) and it has orders in the file. A slot a store doesn't run (120 Min outside Malad) shows <b>–</b>. The last row, <b>Unique Riders</b>, counts the different Rider User IDs on that store's orders for the date picked (every status, blank Rider IDs left out). In the Total column a rider who took orders for two stores is counted once.<br>
+      <b>Creation Date filter</b> = the reports use only the orders whose Creation Date is the date picked in the Creation Date box. It starts on <b>today</b> on every upload (0 orders if the file has none from today). <b>All dates</b> uses every order in the file.<br>
+      <b>Hours shown</b> = for today's date, from 07:00 up to the hour the report is made (the time is in each report heading). For an older file, the full day up to 22:00.
     </div>
 
     <div class="all-actions" id="allActions" hidden>
@@ -104,10 +149,7 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
       <button class="btn btn-secondary" id="allXlsx" type="button">Download All Excel</button>
     </div>
 
-    <div class="report-block" id="blk-kpi"></div>
-    <div class="report-block" id="blk-hourly"></div>
-    <div class="report-block" id="blk-pin"></div>
-    <div class="report-block" id="blk-breach"></div>
+    <div id="reports"></div>
   </div>
 
   <div class="footer">Powered by SASA Automation | Harshit Saini – Data Analyst, Zippee</div>
@@ -117,9 +159,53 @@ table.eod-table{border-collapse:collapse;background:#fff;width:auto;font-variant
 <script>
 (function(){
 "use strict";
-const STORE={lat:19.1894167966443,lng:72.8387353346888};
-const WEST=["400067","400064","400104","400095","400062","400091"];
-const EAST=["400097","400092","400101","400063"];
+/* Store list: read from the published "Tata 1mg" tab of the SDD Brand EOD sheet.
+   Row "Darkstore" = Warehouse Name, row "Rename" = name in the reports, one row per report with Yes / No, one column per store. */
+const SHEET_URL_DEFAULT="https://docs.google.com/spreadsheets/d/e/2PACX-1vQ0iMEN2NXUcFO1w5NpZ8-UvoaKSWsC9kLAb95lBsgG3VchCyzBSaIB4XT4BHUCVsXapsL3vIz-MegJ/pub?gid=836957642&single=true&output=csv";
+/* Report rows in the sheet, matched on their text (checked in this order) */
+const REPORTS=[
+  {key:"cons",   match:/CONSOLIDAT/i},
+  {key:"pin",    match:/PINCODE/i},
+  {key:"hourly", match:/HOURLY/i},
+  {key:"breach", match:/BREACH\s*ORDERS/i},
+  {key:"kpi",    match:/REPORT/i}
+];
+/* Backup store locations (for order distance), Malad's West / East pincode lists, and the optional slot groups live in each store,
+   keyed by Warehouse Name.
+   The sheet's "Latitude" and "Longitude" rows take priority; these match the sheet as of 23/11/2026.
+   A store with no location gets no distance groups.
+   liveSlots: optional slots (see SLOTS) that are live in this store. The 120 Min model is live only in Malad;
+   in every other store an order of more than 50 minutes is a 60 Min order. */
+const STORE_EXTRA={
+  ZD1MGMALAD:      {lat:19.1894167966443,lng:72.8387353346888,liveSlots:["120 Min"],
+                    zones:{West:["400067","400064","400104","400095","400062","400091"],East:["400097","400092","400101","400063"]}},
+  ZD1MGROHTASNAGAR:{lat:28.6828,lng:77.2843},
+  ZD1MGDWARKA:     {lat:28.6065,lng:77.0296}
+};
+/* Used only when the sheet can't be read and this browser has no saved copy of it (same as the sheet on 23/11/2026) */
+const DEFAULT_SHEET=[["Darkstore","ZD 1MG Malad","ZD 1MG Rohtas Nagar","ZD 1MG Dwarka"],["Rename","Malad","Rohtas Nagar","Dwarka"],
+  ["ZIPPEE <> TATA 1MG REPORT","Yes","Yes","Yes"],["ZIPPEE <> TATA 1MG HOURLY ORDER WISE REPORT","Yes","Yes","Yes"],
+  ["ZIPPEE <> TATA 1MG HOURLY BREACH PINCODE WISE REPORT","Yes","No","No"],["ZIPPEE <> TATA 1MG BREACH ORDERS","Yes","Yes","Yes"],
+  ["ZIPPEE <> TATA 1MG CONSOLIDATED REPORT","Yes","Yes","Yes"],
+  ["Latitude","19.1894167966443","28.6828","28.6065"],["Longitude","72.8387353346888","77.2843","77.0296"]];
+let STORES=[];
+/* Slot groups from Ideal Delivery End − Marketplace Order Date (minutes).
+   All stores: up to 35 → 30 Min order.
+   Malad: 36 to 50 → 45 Min order, 51 to 90 → 60 Min order, more than 90 → 120 Min order.
+   Other stores: 36 to 50 → 45 Min order, more than 50 → 60 Min order (their 120 Min orders count as 60 Min).
+   Each group is measured against its own SLA: breach after sla minutes, Long Tail after sla × LT_MULT minutes.
+   optional: used only by stores that list it in STORE_EXTRA "liveSlots" (Malad). */
+const SLOTS=[
+  {key:"30 Min", label:"30 Min Orders", max:35,      sla:30},
+  {key:"45 Min", label:"45 Min Orders", max:50,      sla:45},
+  {key:"60 Min", label:"60 Min Orders", max:90,      sla:60},
+  {key:"120 Min",label:"120 Min Orders",max:Infinity,sla:120,optional:true}
+];
+/* Slot groups live in a store, and the slot of an order of that store (the last live group takes everything above it) */
+const slotsFor=st=>SLOTS.filter(sl=>!sl.optional||(st&&(st.liveSlots||[]).includes(sl.key)));
+const slotOf=(win,st)=>{if(win==null) return null;const list=slotsFor(st);return list.find(s=>win<=s.max)||list[list.length-1];};
+const LT_MULT=2;     // Long Tail = Time Taken more than 2× the SLA (30 Min → 60 min, 45 Min → 90 min, 60 Min → 120 min, 120 Min → 240 min)
+const LT="Long Tail",NOT_LT="Not Long Tail";
 const STATUS_ROWS=["RTO","READY","DELIVERY_ATTEMPTED","PICKUP_COMPLETED","OUT_FOR_DELIVERY"];
 const REQUIRED=["Shipment Type","Current Status","Creation Date","Creation Time","Marketplace Order Date","Ideal Delivery End","Reached Delivery At","Delivery Pincode","Delivery Lat","Delivery Lng","Rider User ID"];
 
@@ -128,6 +214,69 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const pad2=n=>String(n).padStart(2,"0");
 const hhmm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad2(Math.floor(m/60))+":"+pad2(m%60)};
 function setStatus(id,html,cls){const el=$(id);el.className="status"+(cls?" "+cls:"");el.innerHTML=html;el.hidden=!html;}
+/* Warehouse Name → store: exact match on the sheet's Darkstore name (ignoring spaces and symbols),
+   else a Warehouse Name that contains the store's Rename (e.g. "Tata 1MG - MALAD - MUMBAI" → Malad). Otherwise no store. */
+const normWh=s=>String(s).toUpperCase().replace(/[^A-Z0-9]/g,"");
+function storeOf(wh){
+  if(!wh) return null;
+  const n=normWh(wh);
+  return STORES.find(s=>s.norm===n) || STORES.find(s=>s.nameNorm.length>3&&n.includes(s.nameNorm)) || null;
+}
+/* Store list sheet (rows from parseCSV) → STORES */
+function storesFromSheet(rows){
+  const lab=r=>String(r[0]||"").trim();
+  const find=re=>rows.find(r=>re.test(lab(r)));
+  const dk=find(/^dark\s*store$/i);
+  if(!dk) throw new Error("the sheet has no Darkstore row");
+  const rn=find(/^rename$/i),la=find(/^lat(itude)?$/i),lo=find(/^(lng|lon|long|longitude)$/i);
+  const repRows=rows.filter(r=>r!==dk&&r!==rn&&r!==la&&r!==lo&&lab(r)).map(r=>({r,rep:REPORTS.find(x=>x.match.test(lab(r)))})).filter(x=>x.rep);
+  const out=[];
+  for(let j=1;j<dk.length;j++){
+    const wh=String(dk[j]||"").trim(); if(!wh) continue;
+    const name=(rn&&String(rn[j]||"").trim())||wh, norm=normWh(wh), ex=STORE_EXTRA[norm]||{};
+    const reports={kpi:true,hourly:true,pin:true,breach:true,cons:true};        // a report row missing from the sheet counts as Yes
+    repRows.forEach(({r,rep})=>{reports[rep.key]=/^\s*(yes|y|true|1)\s*$/i.test(String(r[j]||""));});
+    const lat=la&&parseFloat(la[j]),lng=lo&&parseFloat(lo[j]);
+    out.push({key:norm.toLowerCase(),wh,norm,name,nameNorm:normWh(name),file:name.replace(/[^A-Za-z0-9]/g,"")||norm,
+      lat:isFinite(lat)?lat:ex.lat,lng:isFinite(lng)?lng:ex.lng,zones:ex.zones||null,liveSlots:ex.liveSlots||[],reports});
+  }
+  if(!out.length) throw new Error("the Darkstore row has no store names");
+  return out;
+}
+const LS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
+const sheetUrl=()=>LS.get("tata1mg:sheetUrl")||SHEET_URL_DEFAULT;
+/* Road distance: the Apps Script web app (Deploy → Web app, Execute as Me, Anyone). Paste its /exec link here to give it to everyone who opens this file,
+   or save it from the page (kept in that browser only). ROAD_TOKEN must match TOKEN in the Apps Script. */
+const ROAD_URL_DEFAULT="https://script.google.com/macros/s/AKfycbwmYJajYXqXGpC3aDw44F2WJ8By2-azbiLmFpbJKEbxnbbmsnnf4M338c8wA-TNg2EH/exec";
+const ROAD_TOKEN="tata1mg-road";
+const ROAD_BATCH=40,ROAD_PARALLEL=2,ROAD_CACHE_MAX=30000;
+const roadUrl=()=>LS.get("tata1mg:roadUrl")||ROAD_URL_DEFAULT;
+/* store's own reports (the Consolidated row only says whether the store gets a column there) */
+const repCount=s=>["kpi","hourly","pin","breach"].filter(k=>s.reports[k]).length;
+/* Read the sheet fresh (so a change in the sheet shows up on the next upload). Falls back to the last copy read in this browser, then to the built-in list. */
+async function loadStores(){
+  let rows,from="sheet",why="";
+  try{
+    const u=sheetUrl(),res=await fetch(u+(u.includes("?")?"&":"?")+"_="+Date.now(),{cache:"no-store"});
+    if(!res.ok) throw new Error("the sheet link returned error "+res.status);
+    const text=await res.text();
+    if(/^\s*</.test(text)) throw new Error("the link didn't return CSV. Use the Publish to the web link with Comma-separated values");
+    rows=parseCSV(text);storesFromSheet(rows);LS.set("tata1mg:sheetRows",JSON.stringify(rows));
+  }catch(e){
+    why=e.message||String(e);
+    const saved=LS.get("tata1mg:sheetRows");
+    try{rows=JSON.parse(saved);storesFromSheet(rows);from="saved";}catch(e2){rows=DEFAULT_SHEET;from="default";}
+  }
+  STORES=storesFromSheet(rows);
+  const list=STORES.map(s=>esc(s.name)+" ("+repCount(s)+" report"+(repCount(s)===1?"":"s")+")").join(" | ");
+  $("storeTag").textContent=STORES.map(s=>s.name).join(" & ")+" stores";
+  if(from==="sheet") setStatus("storeStatus","Store list loaded from Google Sheets: "+list,"ok");
+  else setStatus("storeStatus","<b>Couldn't read the store list sheet</b> ("+esc(why)+"). Using "+
+    (from==="saved"?"the last copy read in this browser":"the built-in store list")+": "+list+". Check the link under Store list sheet and road distance links.","warn");
+  const noLoc=STORES.filter(s=>!isFinite(s.lat)||!isFinite(s.lng));
+  if(noLoc.length) $("storeStatus").innerHTML+="<br>No store location for <b>"+esc(noLoc.map(s=>s.name).join(", "))+"</b>, so its orders get no distance group. Add Latitude and Longitude rows to the sheet.";
+  return STORES;
+}
 
 /* ---------- parsing ---------- */
 function parseCSV(text){
@@ -171,10 +320,10 @@ function parseReached(s,mk){
   if(v<mk-60) v+=1440;
   return v;
 }
-function distKm(lat,lng){
-  if(!isFinite(lat)||!isFinite(lng)) return null;
+function distKm(lat,lng,store){
+  if(!store||!isFinite(lat)||!isFinite(lng)||!isFinite(store.lat)||!isFinite(store.lng)) return null;
   const r=x=>x*Math.PI/180;
-  let c=Math.cos(r(lat))*Math.cos(r(STORE.lat))*Math.cos(r(lng)-r(STORE.lng))+Math.sin(r(lat))*Math.sin(r(STORE.lat));
+  let c=Math.cos(r(lat))*Math.cos(r(store.lat))*Math.cos(r(lng)-r(store.lng))+Math.sin(r(lat))*Math.sin(r(store.lat));
   c=Math.max(-1,Math.min(1,c));
   return Math.round(6371*Math.acos(c)*100)/100;
 }
@@ -192,74 +341,184 @@ function computeOrders(rows){
     const mk=parseDT(g("Marketplace Order Date")),end=parseDT(g("Ideal Delivery End"));
     const win=(mk!=null&&end!=null)?Math.round((end-mk)*1000)/1000:null;
     const Y=parseTime(g("Actual Delivery Time"));
+    const wh=g("Warehouse Name"),st=storeOf(wh);
     const o={awb:g("Zippee AWB"),orderNo:g("Order Number"),ship:g("Shipment Type").toUpperCase(),status:g("Current Status").toUpperCase(),
-      date:g("Creation Date"),wh:g("Warehouse Name"),T,Y,win,hour:T==null?null:Math.floor(T/60),type:win==null?null:(win<=30?"30":"45"),
+      date:g("Creation Date"),wh,store:st?st.key:null,storeName:st?st.name:"",T,Y,win,hour:T==null?null:Math.floor(T/60),type:slotOf(win,st)?slotOf(win,st).key:null,
       pin:(g("Delivery Pincode").match(/\d{6}/)||[g("Delivery Pincode")])[0],rider:g("Rider User ID"),riderName:g("Rider Name"),
-      reached:null,tat:null,sla:null,dpAt:null,breach:null,dp:null};
+      reached:null,tat:null,late:null,sla:null,ltAt:null,breach:null,lt:null};
     if(mk!=null&&win!=null){
-      const slotMin=o.type==="30"?30:45;            // slot from Ideal Delivery End − Marketplace Order Date
-      o.sla=mk+slotMin; o.dpAt=o.sla+15;            // SLA time and DP time
+      const slaMin=slotOf(win,st).sla;                 // 30, 45, 60 or 120
+      const ltMin=slaMin*LT_MULT;                   // 60, 90, 120 or 240
+      o.sla=mk+slaMin; o.ltAt=mk+ltMin;             // SLA time and Long Tail time
       o.reached=parseReached(g("Reached Delivery At"),mk);
       if(o.reached!=null){
         o.tat=Math.round((o.reached-mk)*100)/100;   // Reached Delivery At − Marketplace Order Date
-        o.breach=o.tat<=slotMin?"Not Breach":"Breach";
-        o.dp=o.tat<=slotMin+15?"Not DP":"DP";
+        o.late=Math.round((o.tat-slaMin)*100)/100;  // minutes past the SLA (negative = early)
+        o.breach=o.tat<=slaMin?"Not Breach":"Breach";
+        o.lt=o.tat<=ltMin?NOT_LT:LT;
       }
     }
-    o.dist=distKm(parseFloat(g("Delivery Lat")),parseFloat(g("Delivery Lng")));
-    o.slot=o.dist==null?null:(o.dist<3?"<3":o.dist<5?">3<5":">5");
+    o.dlat=parseFloat(g("Delivery Lat"));o.dlng=parseFloat(g("Delivery Lng"));
+    o.straight=distKm(o.dlat,o.dlng,st);                       // straight line from the order's own store (fallback)
+    o.dist=o.straight;o.distSrc=o.straight==null?"":"Straight line";   // replaced by road km in addRoadDistances
     out.push(o);
   }
   return out;
 }
 
+/* ---------- road distance through the Apps Script web app ---------- */
+const setDistSlot=o=>{o.slot=o.dist==null?null:(o.dist<3?"<3":o.dist<5?">3<5":">5");};
+/* key = store location + delivery location (5 decimals ≈ 1 m), so a moved store gets fresh distances */
+const roadKey=(s,o)=>s.lat.toFixed(4)+","+s.lng.toFixed(4)+">"+o.dlat.toFixed(5)+","+o.dlng.toFixed(5);
+function roadCache(){try{return JSON.parse(LS.get("tata1mg:roadKm")||"{}")||{};}catch(e){return{};}}
+function saveRoadCache(c){
+  const k=Object.keys(c);
+  if(k.length>ROAD_CACHE_MAX) k.slice(0,k.length-ROAD_CACHE_MAX).forEach(x=>delete c[x]);   // drop the oldest
+  LS.set("tata1mg:roadKm",JSON.stringify(c));
+}
+/* Looks up road km for every order with a store and delivery location. Distances found before come from this browser's memory;
+   new ones are sent to the web app in batches. Orders without a road distance keep the straight-line km. */
+async function addRoadDistances(orders,onProgress){
+  const url=roadUrl(),todo=orders.filter(o=>o.straight!=null);
+  if(!url||!todo.length) return{road:0,failed:0,off:!url,err:""};
+  const cache=roadCache(),need=new Map();
+  todo.forEach(o=>{const s=STORES.find(x=>x.key===o.store);o.rk=roadKey(s,o);
+    if(!(o.rk in cache)&&!need.has(o.rk)) need.set(o.rk,[s.lat,s.lng,o.dlat,o.dlng]);});
+  const keys=[...need.keys()],batches=[];
+  for(let i=0;i<keys.length;i+=ROAD_BATCH) batches.push(keys.slice(i,i+ROAD_BATCH));
+  let next=0,done=0,err="";
+  if(keys.length&&onProgress) onProgress(0,keys.length);
+  async function worker(){
+    while(next<batches.length&&!err){
+      const b=batches[next++];
+      try{
+        const res=await fetch(url,{method:"POST",body:JSON.stringify({token:ROAD_TOKEN,pairs:b.map(k=>need.get(k))})});
+        if(!res.ok) throw new Error("the road distance link returned error "+res.status);
+        let j;try{j=JSON.parse(await res.text());}
+        catch(e){throw new Error("the road distance link didn't return distances. Use the Web app link ending in /exec, with access set to Anyone");}
+        if(Array.isArray(j.km)) b.forEach((k,i)=>{const v=j.km[i];if(typeof v==="number"&&isFinite(v)) cache[k]=v;});
+        if(j.error) throw new Error(j.error);
+      }catch(e){err=e.message||String(e);}
+      done+=b.length;if(onProgress) onProgress(Math.min(done,keys.length),keys.length);
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(ROAD_PARALLEL,batches.length)},worker));
+  if(keys.length) saveRoadCache(cache);
+  let road=0;
+  todo.forEach(o=>{if(o.rk in cache){o.dist=cache[o.rk];o.distSrc="Road";road++;}});
+  return{road,failed:todo.length-road,off:false,err};
+}
+
 /* ---------- report models (screen, PNG and Excel all use these) ---------- */
 const C=(v,o={})=>Object.assign({v,text:v==null?"":(o.fmt==="pct"?(v*100).toFixed(1)+"%":String(v))},o);
-function kpiModel(orders,meta){
+const tag=s=>" | "+s.name.toUpperCase()+" | ";
+function kpiModel(orders,meta,s){
   const del=orders.filter(o=>o.status==="DELIVERED");
   const fwd=orders.filter(o=>o.ship==="FORWARD").length;
-  const grp=t=>{const g=del.filter(o=>o.type===t);const dp=g.filter(o=>o.dp==="DP").length;
-    return{n:g.length,nb:g.filter(o=>o.breach==="Not Breach").length,br:g.filter(o=>o.breach==="Breach").length-dp,dp,pct:g.length?dp/g.length:0};};
-  const a=grp("30"),b=grp("45"),tone=(k,v)=>v>0?k:null,rows=[];
+  const grp=t=>{const g=del.filter(o=>o.type===t);
+    const br=g.filter(o=>o.breach==="Breach").length;   // every order past the SLA, Long Tail included
+    const lt=g.filter(o=>o.lt===LT).length;              // past 2× the SLA
+    return{n:g.length,nb:g.filter(o=>o.breach==="Not Breach").length,br,lt,
+      brPct:g.length?br/g.length:0,ltPct:g.length?lt/g.length:0};};
+  const tone=(k,v)=>v>0?k:null,rows=[];
   const add=(no,label,v,o={})=>rows.push({kind:Number.isInteger(+no)?"main":"sub",cells:[C(no),C(label,{cls:"lab"}),C(v,o)]});
   add("1","Total Orders",fwd);add("2","Delivered",del.length);add("2.1","Delivery %",fwd?del.length/fwd:0,{fmt:"pct"});
-  add("3","30 Min Orders",a.n);add("3.1","No breach",a.nb,{tone:tone("good",a.nb)});add("3.2","Breach (30M < SLA < 45M)",a.br,{tone:tone("warn",a.br)});
-  add("3.3","Deep Pain (Above 45 mins)",a.dp,{tone:tone("bad",a.dp)});add("3.4","DP%",a.pct,{fmt:"pct",tone:tone("bad",a.pct)});
-  add("4","45 Min Orders",b.n);add("4.1","No breach",b.nb,{tone:tone("good",b.nb)});add("4.2","Breach (45M < SLA < 60M)",b.br,{tone:tone("warn",b.br)});
-  add("4.3","Deep Pain (Above 60 mins)",b.dp,{tone:tone("bad",b.dp)});add("4.4","DP%",b.pct,{fmt:"pct",tone:tone("bad",b.pct)});
-  const extra=[...new Set(orders.map(o=>o.status))].filter(s=>s&&s!=="DELIVERED"&&!STATUS_ROWS.includes(s)).sort();
-  [...STATUS_ROWS,...extra].forEach((s,i)=>add(String(5+i),s,orders.filter(o=>o.status===s).length));
-  return{id:"kpi",file:"KPI",label:"KPI",sheet:"KPI Report",title:"ZIPPEE <> TATA 1MG REPORT | "+meta.dateLabel+" | "+meta.timeLabel,subtitle:meta.store+" store",
-    groups:null,head:["S. No","KPI",meta.store],align:["c","l","c"],colW:[64,270,110],rows};
+  const slots=slotsFor(s);             // Malad: 30, 45, 60, 120 Min. Other stores: 30, 45, 60 Min
+  const allBr=slots.reduce((a,sl)=>a+grp(sl.key).br,0);   // Total Breach of every slot together
+  add("3","Total Breach",allBr,{tone:tone("warn",allBr)});
+  const allN=slots.reduce((a,sl)=>a+grp(sl.key).n,0);      // delivered orders in the slot groups
+  const allPct=allN?allBr/allN:0;
+  add("3.1","Breach %",allPct,{fmt:"pct",tone:tone("warn",allPct)});
+  slots.forEach((sl,i)=>{
+    const n=String(4+i),g=grp(sl.key);
+    add(n,sl.label,g.n);
+    add(n+".1","No breach",g.nb,{tone:tone("good",g.nb)});
+    add(n+".2","Breach",g.br,{tone:tone("warn",g.br)});
+    add(n+".3","Breach%",g.brPct,{fmt:"pct",tone:tone("warn",g.brPct)});
+    add(n+".4","Long Tail",g.lt,{tone:tone("bad",g.lt)});
+    add(n+".5","Long Tail %",g.ltPct,{fmt:"pct",tone:tone("bad",g.ltPct)});
+  });
+  const extra=[...new Set(orders.map(o=>o.status))].filter(x=>x&&x!=="DELIVERED"&&!STATUS_ROWS.includes(x)).sort();
+  [...STATUS_ROWS,...extra].forEach((x,i)=>add(String(4+slots.length+i),x,orders.filter(o=>o.status===x).length));
+  return{id:s.key+"-kpi",file:"KPI",label:"KPI",sheet:s.name+" KPI",title:"ZIPPEE <> TATA 1MG REPORT"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,subtitle:s.name+" store",
+    groups:null,head:["S. No","KPI",s.name],align:["c","l","c"],colW:[64,290,120],rows};
+}
+/* ---------- Consolidated report: the KPI report with one column per store, plus a Total column ---------- */
+const ALL_STORES={key:"all",name:"All Stores",file:"All_Stores"};
+function kpiStats(orders){
+  const del=orders.filter(o=>o.status==="DELIVERED"),slot={},st={};
+  SLOTS.forEach(sl=>{const g=del.filter(o=>o.type===sl.key);
+    slot[sl.key]={n:g.length,nb:g.filter(o=>o.breach==="Not Breach").length,br:g.filter(o=>o.breach==="Breach").length,lt:g.filter(o=>o.lt===LT).length};});
+  orders.forEach(o=>{if(o.status) st[o.status]=(st[o.status]||0)+1;});
+  const riders=new Set(orders.map(o=>o.rider).filter(Boolean)).size;   // unique Rider User IDs (a rider who works for two stores counts once in Total)
+  return{fwd:orders.filter(o=>o.ship==="FORWARD").length,del:del.length,slot,st,riders};
+}
+function consolidatedModel(orders,meta,stores){
+  const inStores=orders.filter(o=>stores.some(s=>s.key===o.store));
+  const cols=stores.map(s=>({tot:false,live:slotsFor(s).map(sl=>sl.key),k:kpiStats(orders.filter(o=>o.store===s.key))}));
+  cols.push({tot:true,live:SLOTS.map(sl=>sl.key),k:kpiStats(inStores)});
+  // slot groups live in at least one store (120 Min only while Malad is in the list); "–" where a store doesn't run that slot
+  const slots=SLOTS.filter(sl=>stores.some(s=>slotsFor(s).includes(sl)));
+  const dash=()=>C("–",{cls:"zero"}),pct=(a,b)=>b?a/b:0,tone=(k,v)=>v>0?k:null,rows=[];
+  const add=(no,label,f)=>rows.push({kind:Number.isInteger(+no)?"main":"sub",cells:[C(no),C(label,{cls:"lab"}),
+    ...cols.map(c=>{const x=f(c);if(c.tot) x.cls=(x.cls?x.cls+" ":"")+"key";return x;})]});
+  add("1","Total Orders",c=>C(c.k.fwd));
+  add("2","Delivered",c=>C(c.k.del));
+  add("2.1","Delivery %",c=>C(pct(c.k.del,c.k.fwd),{fmt:"pct"}));
+  add("3","Total Breach",c=>{const v=c.live.reduce((a,k)=>a+c.k.slot[k].br,0);return C(v,{tone:tone("warn",v)});});
+  add("3.1","Breach %",c=>{const b=c.live.reduce((a,k)=>a+c.k.slot[k].br,0),n=c.live.reduce((a,k)=>a+c.k.slot[k].n,0),p=pct(b,n);return C(p,{fmt:"pct",tone:tone("warn",p)});});
+  slots.forEach((sl,i)=>{
+    const n=String(4+i),on=f=>c=>c.live.includes(sl.key)?f(c.k.slot[sl.key]):dash();
+    add(n,sl.label,on(g=>C(g.n)));
+    add(n+".1","No breach",on(g=>C(g.nb,{tone:tone("good",g.nb)})));
+    add(n+".2","Breach",on(g=>C(g.br,{tone:tone("warn",g.br)})));
+    add(n+".3","Breach%",on(g=>{const p=pct(g.br,g.n);return C(p,{fmt:"pct",tone:tone("warn",p)});}));
+    add(n+".4","Long Tail",on(g=>C(g.lt,{tone:tone("bad",g.lt)})));
+    add(n+".5","Long Tail %",on(g=>{const p=pct(g.lt,g.n);return C(p,{fmt:"pct",tone:tone("bad",p)});}));
+  });
+  const extra=Object.keys(cols[cols.length-1].k.st).filter(x=>x!=="DELIVERED"&&!STATUS_ROWS.includes(x)).sort();
+  const stRows=[...STATUS_ROWS,...extra];
+  stRows.forEach((x,i)=>add(String(4+slots.length+i),x,c=>C(c.k.st[x]||0)));
+  add(String(4+slots.length+stRows.length),"Unique Riders",c=>C(c.k.riders));
+  return{id:"all-cons",file:"Consolidated",label:"Consolidated",sheet:"Consolidated",store:ALL_STORES,
+    title:"ZIPPEE <> TATA 1MG CONSOLIDATED REPORT"+tag(ALL_STORES)+meta.dateLabel+" | "+meta.timeLabel,subtitle:"All stores side by side",
+    groups:null,head:["S. No","KPI",...stores.map(s=>s.name),"Total"],align:["c","l",...cols.map(()=>"c")],colW:[64,290,...cols.map(()=>120)],rows};
 }
 function hourRange(orders,meta){const hs=orders.map(o=>o.hour).filter(h=>h!=null);const end=Math.max(meta.endHour,...hs);return[Math.min(7,end,...hs),end];}
-function hourlyModel(orders,meta){
+function hourlyModel(orders,meta,s){
   const[h0,h1]=hourRange(orders,meta);const first={},last={},byHour={};
   orders.forEach(o=>{if(o.hour==null||!o.rider) return;
     first[o.rider]=Math.min(first[o.rider]??99,o.hour);last[o.rider]=Math.max(last[o.rider]??-1,o.hour);
     (byHour[o.hour]=byHour[o.hour]||new Set()).add(o.rider);});
   const riders=Object.keys(first),rows=[],tot=[0,0,0,0,0,0,0];
   for(let h=h0;h<=h1;h++){
-    const s=orders.filter(o=>o.hour===h),sd=s.filter(o=>o.status==="DELIVERED");
-    const v=[s.filter(o=>o.ship==="FORWARD").length,sd.filter(o=>o.breach==="Breach").length,sd.filter(o=>o.breach==="Not Breach").length,
-      s.filter(o=>o.dp==="DP").length,s.filter(o=>o.slot==="<3").length,s.filter(o=>o.slot===">3<5").length,s.filter(o=>o.slot===">5").length];
+    const hs=orders.filter(o=>o.hour===h),sd=hs.filter(o=>o.status==="DELIVERED");
+    const v=[hs.filter(o=>o.ship==="FORWARD").length,sd.filter(o=>o.breach==="Breach").length,sd.filter(o=>o.breach==="Not Breach").length,
+      hs.filter(o=>o.lt===LT).length,hs.filter(o=>o.slot==="<3").length,hs.filter(o=>o.slot===">3<5").length,hs.filter(o=>o.slot===">5").length];
     v.forEach((x,i)=>tot[i]+=x);
     const act=byHour[h]?byHour[h].size:0;
     const idle=riders.filter(r=>first[r]<=h&&last[r]>=h&&!(byHour[h]&&byHour[h].has(r))).length;
     rows.push({kind:"row",cells:[C(pad2(h)+":00"),C(v[0]),C(v[1],{tone:v[1]?"warn":null}),C(v[2]),C(v[3],{tone:v[3]?"bad":null}),C(v[4],{tone:v[4]>v[5]?"good":null}),C(v[5],{tone:v[5]>v[4]?"warn":null}),C(v[6]),C(act),C(idle,{tone:idle?"warn":null})]});
   }
   rows.push({kind:"total",cells:[C("Total"),...tot.map(x=>C(x)),C(riders.length),C("–")]});
-  return{id:"hourly",file:"Hourly",label:"Hourly",sheet:"Hourly Order Report",title:"ZIPPEE <> TATA 1MG HOURLY ORDER WISE REPORT | "+meta.dateLabel+" | "+meta.timeLabel,subtitle:"By order creation hour",
+  return{id:s.key+"-hourly",file:"Hourly",label:"Hourly",sheet:s.name+" Hourly",title:"ZIPPEE <> TATA 1MG HOURLY ORDER WISE REPORT"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,subtitle:"By order creation hour",
     groups:[{label:"",span:5},{label:"Order Distance (km)",span:3},{label:"Riders",span:2}],
-    head:["Hour","Orders","Breach","Non Breach","DP Pain","<3","3–5",">5","Riders","Idle Riders"],
-    align:["c","c","c","c","c","c","c","c","c","c"],colW:[84,76,76,98,82,64,64,64,72,96],rows};
+    head:["Hour","Orders","Breach","Non Breach","Long Tail","<3","3–5",">5","Riders","Idle Riders"],
+    align:["c","c","c","c","c","c","c","c","c","c"],colW:[84,76,76,98,92,64,64,64,72,96],rows};
 }
-function pinModel(orders,meta){
+function pinModel(orders,meta,s){
   const[h0,h1]=hourRange(orders,meta);
-  const fixed=[...WEST,...EAST];
-  const extra=[...new Set(orders.map(o=>o.pin).filter(p=>/^\d{6}$/.test(p)&&!fixed.includes(p)))].sort();
-  const west=[...WEST,...extra];                 // new pincodes go into West automatically
-  const pins=[...west,...EAST];
+  const valid=[...new Set(orders.map(o=>o.pin).filter(p=>/^\d{6}$/.test(p)))].sort();
+  let pins,extra=[],groups;
+  if(s.zones){                                   // Malad: fixed West / East lists, new pincodes go into West automatically
+    const W=s.zones.West,E=s.zones.East;
+    extra=valid.filter(p=>!W.includes(p)&&!E.includes(p));
+    const west=[...W,...extra];pins=[...west,...E];
+    groups=[{label:"",span:1},{label:"West",span:west.length},{label:"East",span:E.length},{label:"",span:1}];
+  } else {                                       // other stores: every pincode the store delivered to in this file
+    pins=valid;
+    groups=[{label:"",span:1},{label:"Delivery Pincode",span:pins.length},{label:"",span:1}];
+  }
   const br=orders.filter(o=>o.breach==="Breach");
   let max=0;const grid=[];
   for(let h=h0;h<=h1;h++){const r=pins.map(p=>br.filter(o=>o.hour===h&&o.pin===p).length);grid.push(r);r.forEach(x=>max=Math.max(max,x));}
@@ -267,31 +526,45 @@ function pinModel(orders,meta){
   const rows=grid.map((r,i)=>({kind:"row",cells:[C(pad2(h0+i)+":00"),...r.map(x=>C(x,heat(x))),C(r.reduce((a,b)=>a+b,0))]}));
   const colTot=pins.map((p,j)=>grid.reduce((a,r)=>a+r[j],0));
   rows.push({kind:"total",cells:[C("Total"),...colTot.map(x=>C(x)),C(colTot.reduce((a,b)=>a+b,0))]});
-  return{id:"pin",file:"Pincode_Breach",label:"Pincode",sheet:"Pincode Breach Report",title:"ZIPPEE <> TATA 1MG HOURLY BREACH PINCODE WISE REPORT | "+meta.dateLabel+" | "+meta.timeLabel,
+  return{id:s.key+"-pin",file:"Pincode_Breach",label:"Pincode",sheet:s.name+" Pincode Breach",title:"ZIPPEE <> TATA 1MG HOURLY BREACH PINCODE WISE REPORT"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,
     subtitle:"Breached orders by creation hour and delivery pincode",newPins:extra,
-    groups:[{label:"",span:1},{label:"West",span:west.length},{label:"East",span:EAST.length},{label:"",span:1}],
-    head:["Hour",...pins,"Total"],align:["c"].concat(pins.map(()=>"c"),["c"]),colW:[84,...pins.map(()=>74),70],rows};
+    groups,head:["Hour",...pins,"Total"],align:["c"].concat(pins.map(()=>"c"),["c"]),colW:[84,...pins.map(()=>74),70],rows};
 }
-function breachModel(orders,meta){
+function breachModel(orders,meta,s){
   const list=orders.filter(o=>o.status==="DELIVERED"&&o.breach==="Breach").sort((a,b)=>(a.T??1e9)-(b.T??1e9));
-  const head=["S. No","Zippee AWB","Order Type","Creation Time","Time Taken (min)","Delay","Delivery Pincode","Rider Name"];
-  const rows=list.map((o,i)=>({kind:"row",cells:[C(String(i+1)),C(o.awb||"–"),C(o.type?o.type+" Min":""),C(o.T==null?"":hhmm(o.T)),
-    C(o.tat==null?"":Math.round(o.tat)),C(o.dp==="DP"?"DP":"Breach",{tone:o.dp==="DP"?"bad":"warn"}),C(o.pin),C(o.riderName||o.rider)]}));
-  if(!rows.length) rows.push({kind:"row",cells:[C("–"),C("No breached orders"),C(""),C(""),C(""),C(""),C(""),C("")]});
-  rows.push({kind:"total",cells:[C("Total"),C(list.length+" order(s)"),C(""),C(""),C(""),C(list.filter(o=>o.dp==="DP").length+" DP"),C(""),C("")]});
-  return{id:"breach",file:"Breach_Orders",label:"Breach Orders",sheet:"Breach Orders",title:"ZIPPEE <> TATA 1MG BREACH ORDERS | "+meta.dateLabel+" | "+meta.timeLabel,
-    subtitle:"Delivered orders that breached SLA",groups:null,head,align:["c","l","c","c","c","c","c","l"],colW:[64,190,96,104,124,84,124,170],rows};
+  const head=["S. No","Zippee AWB","Slot","Slot (min)","Creation Time","Time Taken (min)","Late By (min)","Delay","Delivery Pincode","Rider Name"];
+  const blank=n=>Array.from({length:n},()=>C(""));
+  const rows=list.map((o,i)=>({kind:"row",cells:[C(String(i+1)),C(o.awb||"–"),C(o.type||""),C(o.win==null?"":Math.round(o.win)),C(o.T==null?"":hhmm(o.T)),
+    C(o.tat==null?"":Math.round(o.tat)),C(o.late==null?"":Math.round(o.late)),C(o.lt===LT?LT:"Breach",{tone:o.lt===LT?"bad":"warn"}),C(o.pin),C(o.riderName||o.rider)]}));
+  if(!rows.length) rows.push({kind:"row",cells:[C("–"),C("No breached orders"),...blank(8)]});
+  rows.push({kind:"total",cells:[C("Total"),C(list.length+" order(s)"),...blank(5),C(list.filter(o=>o.lt===LT).length+" Long Tail"),...blank(2)]});
+  return{id:s.key+"-breach",file:"Breach_Orders",label:"Breach Orders",sheet:s.name+" Breach Orders",title:"ZIPPEE <> TATA 1MG BREACH ORDERS"+tag(s)+meta.dateLabel+" | "+meta.timeLabel,
+    subtitle:"Delivered orders that breached SLA",groups:null,copy:list.length>0,head,align:["c","l","c","c","c","c","c","c","c","l"],colW:[64,190,90,84,104,124,104,110,124,170],rows};
 }
 function ordersModel(orders){
-  const head=["Zippee AWB","Order Number","Current Status","Creation Date","Creation Time","Hour","SLA Window (min)","Order Type","SLA Time","DP Time","Reached Delivery At","Time Taken (min)","Actual Delivery Time","Breach/Met","DP","Distance (km)","D. Slot","Delivery Pincode","Rider User ID","Rider Name"];
-  const rows=orders.map(o=>({kind:"row",cells:[o.awb,o.orderNo,o.status,o.date,o.T==null?"":hhmm(o.T),o.hour,o.win,o.type?+o.type:null,o.sla==null?"":hhmm(o.sla),o.dpAt==null?"":hhmm(o.dpAt),o.reached==null?"":hhmm(o.reached),o.tat,o.Y==null?"":hhmm(o.Y),o.breach||"",o.dp||"",o.dist,o.slot||"",o.pin,o.rider,o.riderName].map(v=>C(v))}));
+  const head=["Zippee AWB","Order Number","Store","Current Status","Creation Date","Creation Time","Hour","Slot (min)","Slot Group","SLA Time","Long Tail Time","Reached Delivery At","Time Taken (min)","Late By (min)","Actual Delivery Time","Breach/Met","Long Tail","Distance (km)","Distance Source","Straight Line (km)","D. Slot","Store Lat","Store Lng","Delivery Lat","Delivery Lng","Check Route","Delivery Pincode","Rider User ID","Rider Name"];
+  const ll=v=>isFinite(v)?v:"";
+  const rows=orders.map(o=>{const s=STORES.find(x=>x.key===o.store),ok=s&&isFinite(s.lat)&&isFinite(o.dlat)&&isFinite(o.dlng);
+    const maps=ok?{f:'HYPERLINK("https://www.google.com/maps/dir/'+s.lat+','+s.lng+'/'+o.dlat+','+o.dlng+'/data=!4m2!4m1!3e0","Open in Maps")',text:"Open in Maps"}:"";
+    return{kind:"row",cells:[o.awb,o.orderNo,o.storeName||o.wh,o.status,o.date,o.T==null?"":hhmm(o.T),o.hour,o.win,o.type||"",o.sla==null?"":hhmm(o.sla),o.ltAt==null?"":hhmm(o.ltAt),o.reached==null?"":hhmm(o.reached),o.tat,o.late,o.Y==null?"":hhmm(o.Y),o.breach||"",o.lt||"",o.dist,o.distSrc,o.straight,o.slot||"",s?ll(s.lat):"",s?ll(s.lng):"",ll(o.dlat),ll(o.dlng),maps,o.pin,o.rider,o.riderName].map(v=>C(v))};});
   return{sheet:"Order Data",title:"Order data with calculated columns",subtitle:"",groups:null,head,rows,colW:head.map((h,i)=>i<2?150:110)};
+}
+/* Reports per store, in this order, each only if the sheet says Yes for that store */
+function storeModels(orders,meta,s){
+  const ms=[],r=s.reports;
+  if(r.kpi) ms.push(kpiModel(orders,meta,s));
+  if(r.hourly) ms.push(hourlyModel(orders,meta,s));
+  if(r.pin) ms.push(pinModel(orders,meta,s));
+  if(r.breach) ms.push(breachModel(orders,meta,s));
+  ms.forEach(m=>{m.store=s;});
+  return ms;
 }
 
 /* ---------- screen tables in the SDD EOD style ---------- */
 function tableHTML(m){
   const n=m.head.length;
-  let h='<table class="eod-table" id="tbl-'+m.id+'"><tr><th colspan="'+n+'" class="title">'+esc(m.title)+"</th></tr>";
+  const cut=m.title.indexOf(" | "),t1=cut<0?m.title:m.title.slice(0,cut),t2=cut<0?"":m.title.slice(cut+3);
+  let h='<table class="eod-table" id="tbl-'+m.id+'"><tr><th colspan="'+n+'" class="title"><div class="title-in">'+esc(t1)+(t2?'<span class="t2">'+esc(t2)+"</span>":"")+"</div></th></tr>";
   if(m.groups){
     let r1="<tr>",r2="<tr>",ci=0;
     m.groups.forEach(g=>{
@@ -311,11 +584,22 @@ function tableHTML(m){
   });
   return h+'<tr><td colspan="'+n+'" class="powered">Powered by SASA Automation | Zippee</td></tr></table>';
 }
-function renderReport(m){
-  $("blk-"+m.id).innerHTML='<div class="report-actions">'+
-    '<button class="btn btn-sm" type="button" data-r="'+m.id+'" data-f="png">Download '+esc(m.label)+' PNG</button>'+
-    '<button class="btn btn-sm btn-secondary" type="button" data-r="'+m.id+'" data-f="xlsx">Download '+esc(m.label)+' Excel</button></div>'+
-    '<div class="table-box">'+tableHTML(m)+"</div>";
+const COPY_ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
+  '<path d="M8 3h7l4 4v11H8z"/><path d="M15 3v4h4"/><path d="M5 7v14h11"/><path d="M11 11h5M11 14h5M11 17h3"/></svg>';
+function blockHTML(m){
+  return '<div class="report-block" id="blk-'+m.id+'"><div class="report-actions">'+
+    '<button class="btn btn-sm" type="button" data-r="'+m.id+'" data-f="png">Download '+esc(m.store.name+" "+m.label)+' PNG</button>'+
+    '<button class="btn btn-sm btn-secondary" type="button" data-r="'+m.id+'" data-f="xlsx">Download '+esc(m.store.name+" "+m.label)+' Excel</button>'+
+    (m.copy?'<button class="btn btn-sm btn-secondary btn-icon" type="button" data-r="'+m.id+'" data-f="copy" title="Copy '+esc(m.store.name+" "+m.label)+' for Excel" aria-label="Copy '+esc(m.store.name+" "+m.label)+' for Excel">'+COPY_ICON+'</button>':"")+'</div>'+
+    '<div class="table-box">'+tableHTML(m)+"</div></div>";
+}
+function renderAll(){
+  let h="";
+  state.sections.forEach(sec=>{
+    h+='<div class="store-head">'+esc(sec.head||sec.store.name+" store")+"<span>"+sec.count+" order(s)</span></div>";
+    sec.models.forEach(m=>{h+=blockHTML(m);});
+  });
+  $("reports").innerHTML=h;
 }
 
 /* ---------- ZIP (stored) and XLSX writers ---------- */
@@ -347,6 +631,7 @@ function sheetXML(m){
   const rows=[],merges=[];let r=0;
   const cell=(ci,v,s)=>{const ref=colName(ci)+(r+1);const sa=s?' s="'+s+'"':"";
     if(v==null||v==="") return s?'<c r="'+ref+'"'+sa+"/>":"";
+    if(typeof v==="object"&&v.f) return '<c r="'+ref+'"'+sa+' t="str"><f>'+xesc(v.f)+"</f><v>"+xesc(v.text||"")+"</v></c>";
     if(typeof v==="number"&&isFinite(v)) return '<c r="'+ref+'"'+sa+"><v>"+v+"</v></c>";
     return '<c r="'+ref+'"'+sa+' t="inlineStr"><is><t xml:space="preserve">'+xesc(v)+"</t></is></c>";};
   const push=cells=>{rows.push('<row r="'+(r+1)+'">'+cells.join("")+"</row>");r++;};
@@ -392,46 +677,71 @@ async function tablePng(id){
     onclone:d=>{d.querySelectorAll(".table-box").forEach(b=>{b.style.overflow="visible";b.style.maxWidth="none";});d.querySelectorAll(".eod-table").forEach(t=>{t.style.fontVariantNumeric="normal";});}});
   return new Promise((res,rej)=>canvas.toBlob(b=>b?b.arrayBuffer().then(a=>res(new Uint8Array(a))):rej(new Error("could not draw the image")),"image/png"));
 }
-const dlReady=Promise.resolve(null);
 let toastT;function toast(s){const t=$("toast");t.textContent=s;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),3400);}
-async function save(filename,data){
-  const dl=await dlReady;
-  if(!dl){ // standalone file: download straight from the browser
-    const blob=data instanceof Blob?data:new Blob([data]);
-    const url=URL.createObjectURL(blob),a=document.createElement("a");
-    a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Saved "+filename);return;}
-  try{await dl.save({filename,data});toast("Saved "+filename);}
-  catch(e){const c=e&&e.code;
-    if(c==="declined") toast("Download cancelled");
-    else if(c==="rate_limited") toast("Another download is waiting for your OK. Try again in a moment.");
-    else toast("Couldn't download: "+((e&&e.message)||c||"unknown error"));}
+function save(filename,data){
+  const blob=data instanceof Blob?data:new Blob([data]);
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);toast("Saved "+filename);
 }
-const fname=(part,ext)=>"Tata1MG_"+state.meta.store+"_"+state.meta.fileDate+"_"+part+"."+ext;
+const fname=(storeFile,part,ext)=>"Tata1MG_"+storeFile+"_"+state.meta.fileDate+"_"+part+"."+ext;
+/* PNG names have no date: Tata1MG_Malad_KPI.png */
+const pngName=(storeFile,part)=>"Tata1MG_"+storeFile+"_"+part+".png";
+/* Copy a report for pasting into Excel: order rows only, from Zippee AWB onwards (no title, header, S. No column, total or footer).
+   Plain cells only: no fill, border, font or bold, except the Breach / Long Tail colour in the Delay column.
+   The clipboard contents are written directly, so none of the page's own styles are carried along. */
+function copyTable(m){
+  // order rows only: no header row, and the first column (S. No) is left out
+  const data=m.rows.filter(r=>r.kind==="row").map(r=>r.cells.slice(1));
+  const clean=x=>String(x).replace(/[\t\r\n]+/g," ");
+  const tsv=data.map(r=>r.map(c=>clean(c.text)).join("\t")).join("\r\n");
+  const bg={good:"#90EE90",warn:"#FFFF00",bad:"#FF7F7F"};
+  const html='<table>'+
+    data.map(r=>"<tr>"+r.map(c=>"<td"+(c.tone?' style="background:'+bg[c.tone]+'"':"")+">"+esc(c.text)+"</td>").join("")+"</tr>").join("")+
+    "</table>";
+  const done=()=>toast("Copied "+data.length+" order(s). Paste into Excel with Ctrl+V");
+  // 1st try: a copy event we fill in ourselves (works without clipboard permission, inside the click)
+  let wrote=false;
+  const onCopy=e=>{e.preventDefault();e.clipboardData.setData("text/html",html);e.clipboardData.setData("text/plain",tsv);wrote=true;};
+  document.addEventListener("copy",onCopy);
+  try{document.execCommand("copy");}catch(e){}
+  document.removeEventListener("copy",onCopy);
+  if(wrote){done();return;}
+  // 2nd try: the async clipboard API
+  if(navigator.clipboard&&window.ClipboardItem)
+    return navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([tsv],{type:"text/plain"})})])
+      .then(done,()=>{throw new Error("the browser blocked the clipboard. Use Download Excel instead");});
+  throw new Error("the browser blocked the clipboard. Use Download Excel instead");
+}
 async function downloadOne(id,fmt){
   const m=state.models[id];
-  if(fmt==="png") await save(fname(m.file,"png"),new Blob([await tablePng(id)],{type:"image/png"}));
-  else await save(fname(m.file,"xlsx"),makeXlsx([m]));
+  if(fmt==="copy") return copyTable(m);
+  if(fmt==="png") save(pngName(m.store.file,m.file),new Blob([await tablePng(id)],{type:"image/png"}));
+  else save(fname(m.store.file,m.file,"xlsx"),makeXlsx([m]));
 }
 async function downloadAllPng(){
-  // one PNG file per report, downloaded one after another (no zip)
-  for(const id of ["kpi","hourly","pin","breach"]){
-    await save(fname(state.models[id].file,"png"),new Blob([await tablePng(id)],{type:"image/png"}));
+  // one PNG file per report, all stores, downloaded one after another (no zip)
+  const list=state.sections.flatMap(s=>s.models);
+  for(const m of list){
+    save(pngName(m.store.file,m.file),new Blob([await tablePng(m.id)],{type:"image/png"}));
     await new Promise(r=>setTimeout(r,600));
   }
-  toast("Saved all 4 PNG reports");
+  toast("Saved all "+list.length+" PNG reports");
 }
-async function downloadAllXlsx(){const M=state.models;await save(fname("All_Reports","xlsx"),makeXlsx([M.kpi,M.hourly,M.pin,M.breach,ordersModel(state.orders)]));}
-async function busy(btn,fn){if(btn.disabled)return;const t=btn.textContent;btn.disabled=true;btn.textContent="Preparing…";
-  try{await fn();}catch(err){toast("Couldn't build the file: "+err.message);}finally{btn.disabled=false;btn.textContent=t;}}
+function downloadAllXlsx(){
+  const list=state.sections.flatMap(s=>s.models);
+  save(fname("All_Stores","All_Reports","xlsx"),makeXlsx([...list,ordersModel(state.orders)]));
+}
+async function busy(btn,fn,what){if(btn.disabled)return;const t=btn.innerHTML,icon=btn.classList.contains("btn-icon");btn.disabled=true;if(!icon)btn.textContent="Preparing…";
+  try{await fn();}catch(err){toast("Couldn't "+(what||"build the file")+": "+err.message);}finally{btn.disabled=false;btn.innerHTML=t;}}
 document.addEventListener("click",e=>{
-  const b=e.target.closest("button[data-r]");if(b){busy(b,()=>downloadOne(b.dataset.r,b.dataset.f));return;}
+  const b=e.target.closest("button[data-r]");if(b){busy(b,()=>downloadOne(b.dataset.r,b.dataset.f),b.dataset.f==="copy"?"copy the table":"");return;}
   if(e.target.closest("#allPng")) busy($("allPng"),downloadAllPng);
-  if(e.target.closest("#allXlsx")) busy($("allXlsx"),downloadAllXlsx);
+  if(e.target.closest("#allXlsx")) busy($("allXlsx"),async()=>downloadAllXlsx());
 });
 
 /* ---------- load data ---------- */
-const state={orders:[],meta:{},models:null};
+const state={orders:[],meta:{},models:{},sections:[]};
 function dateInfo(orders){
   const ds=[...new Set(orders.map(o=>o.date).filter(Boolean))].map(parseDT).filter(x=>x!=null).sort((a,b)=>a-b).map(m=>new Date(m*60000));
   if(!ds.length) return{label:"Date not found",file:"report"};
@@ -440,48 +750,126 @@ function dateInfo(orders){
   const a=ds[0],b=ds[ds.length-1];
   return a.getTime()===b.getTime()?{label:f(a),file:fd(a)}:{label:f(a)+" – "+f(b),file:fd(a)+"-"+fd(b)};
 }
-function storeName(orders){
-  const w=orders.map(o=>o.wh).find(Boolean)||"";const p=w.split(" - ");
-  return((p.length>1?p[1]:"Malad").trim().toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()))||"Malad";
-}
-function load(text,source,isExample){
+const keyOf=d=>d.getUTCFullYear()+pad2(d.getUTCMonth()+1)+pad2(d.getUTCDate());
+const keyLabel=k=>k.slice(6,8)+"/"+k.slice(4,6)+"/"+k.slice(0,4);
+const todayKey=()=>{const n=new Date();return n.getFullYear()+pad2(n.getMonth()+1)+pad2(n.getDate());};
+/* keepDate: keep the Creation Date already picked (used when the store list or road link is reloaded). A new upload always starts on today. */
+async function load(text,source,keepDate){
+  lastFile={text,name:source};
   setStatus("errStatus","");
   let orders;
   try{const rows=parseCSV(text);if(rows.length<2) throw new Error("This file has no order rows.");orders=computeOrders(rows);}
   catch(e){setStatus("errStatus","<b>Couldn't read "+esc(source)+".</b> "+esc(e.message),"err");return;}
-  const di=dateInfo(orders);
+  const rd=await addRoadDistances(orders,(d,n)=>setStatus("dataStatus","Getting road distance from Google Maps&hellip; <b>"+d+"</b> of <b>"+n+"</b> new location(s). The first upload of the day takes the longest."));
+  orders.forEach(setDistSlot);
+  orders.forEach(o=>{const m=parseDT(o.date);o.dkey=m==null?"":keyOf(new Date(m*60000));});
+  state.all=orders;state.source=source;state.rd=rd;
+  fillDates(keepDate);
+  build();
+}
+/* Creation Date filter: today first, then every date in the file (newest first), then All dates */
+function fillDates(keep){
+  const sel=$("dateSel"),prev=sel.value,cnt={},tk=todayKey();
+  state.all.forEach(o=>{if(o.dkey) cnt[o.dkey]=(cnt[o.dkey]||0)+1;});
+  if(!(tk in cnt)) cnt[tk]=0;
+  const keys=Object.keys(cnt).sort().reverse();
+  sel.innerHTML=keys.map(k=>'<option value="'+k+'">'+(k===tk?"Today – ":"")+keyLabel(k)+" ("+cnt[k]+" order"+(cnt[k]===1?"":"s")+")</option>").join("")+
+    '<option value="all">All dates ('+state.all.length+" order"+(state.all.length===1?"":"s")+")</option>";
+  sel.value=keep&&(prev==="all"||prev in cnt)?prev:tk;
+  $("dateRow").hidden=false;
+}
+/* Build every report from the orders of the Creation Date picked */
+function build(){
+  const pick=$("dateSel").value,all=state.all,source=state.source,rd=state.rd;
+  const orders=pick==="all"?all:all.filter(o=>o.dkey===pick);
+  const di=pick==="all"?dateInfo(all):{label:keyLabel(pick),file:pick};
   state.orders=orders;
-  const now=new Date(),todayKey=now.getFullYear()+pad2(now.getMonth()+1)+pad2(now.getDate());
+  const now=new Date();
   let h12=now.getHours()%12;if(h12===0)h12=12;
   const timeLabel=pad2(h12)+":"+pad2(now.getMinutes())+" "+(now.getHours()>=12?"PM":"AM");
-  // today's file: hours run up to the current hour; an older file: the full day up to 22:00
-  const endHour=di.file===todayKey?now.getHours():22;
-  state.meta={source,store:storeName(orders),dateLabel:di.label,fileDate:di.file,timeLabel,endHour};
-  state.models={kpi:kpiModel(orders,state.meta),hourly:hourlyModel(orders,state.meta),pin:pinModel(orders,state.meta),breach:breachModel(orders,state.meta)};
-  ["kpi","hourly","pin","breach"].forEach(id=>renderReport(state.models[id]));
-  $("allActions").hidden=false;
+  // today: hours run up to the current hour; an older date: the full day up to 22:00
+  const endHour=di.file===todayKey()?now.getHours():22;
+  state.meta={source,dateLabel:di.label,fileDate:di.file,timeLabel,endHour};
 
-  let msg,cls="ok";
-  if(isExample) {msg="Showing <b>example data</b> (made-up orders) so you can see the layout. Upload your CSV to see real numbers.";cls="warn";}
-  else msg="Loaded <b>"+esc(source)+"</b> | <b>"+orders.length+"</b> orders | Report date <b>"+esc(di.label)+"</b> | "+esc(state.meta.store)+" store";
-  const other=orders.filter(o=>o.wh&&!/malad/i.test(o.wh)).length;
-  if(other){msg+="<br><b>"+other+"</b> order(s) are from a store other than Malad. Distance is measured from the Malad store, so their distance groups will be off.";cls="warn";}
-  const noSla=orders.filter(o=>o.sla==null).length;
+  // split by store and build that store's reports
+  state.sections=[];state.models={};
+  STORES.forEach(s=>{
+    const so=orders.filter(o=>o.store===s.key);
+    if(!so.length||!repCount(s)) return;
+    const models=storeModels(so,state.meta,s);
+    models.forEach(m=>{state.models[m.id]=m;});
+    state.sections.push({store:s,count:so.length,models});
+  });
+  const storeSecs=state.sections.slice();
+  // Consolidated report first: every store the sheet says Yes for that has orders in this file
+  const consStores=STORES.filter(s=>s.reports.cons&&orders.some(o=>o.store===s.key));
+  if(consStores.length){
+    const m=consolidatedModel(orders,state.meta,consStores);state.models[m.id]=m;
+    state.sections.unshift({store:ALL_STORES,all:true,head:"All Stores – Consolidated",
+      count:orders.filter(o=>consStores.some(s=>s.key===o.store)).length,models:[m]});
+  }
+  renderAll();
+  $("allActions").hidden=!state.sections.length;
+
+  let cls="ok";
+  let msg="Loaded <b>"+esc(source)+"</b> | <b>"+all.length+"</b> orders in the file | Creation Date <b>"+esc(pick==="all"?"All dates ("+di.label+")":di.label)+"</b>: <b>"+orders.length+"</b> orders | "+
+    (storeSecs.length?storeSecs.map(s=>esc(s.store.name)+" <b>"+s.count+"</b>").join(" | "):orders.length?"no known store found":"no orders");
+  // orders in each slot group, per store
+  if(storeSecs.length) msg+="<br>Slots: "+storeSecs.map(sec=>{
+    const so=orders.filter(o=>o.store===sec.store.key);
+    return esc(sec.store.name)+" "+slotsFor(sec.store).map(sl=>sl.key+" <b>"+so.filter(o=>o.type===sl.key).length+"</b>").join(", ");
+  }).join(" | ");
+  if(!orders.length){msg+="<br><b>No orders with this Creation Date in the file.</b> Pick another date in the Creation Date box.";cls="warn";}
+  const noDate=all.filter(o=>!o.dkey).length;
+  if(noDate&&pick!=="all"){msg+="<br><b>"+noDate+"</b> order(s) have no readable Creation Date, so they show only under All dates.";cls="warn";}
+  const unknown=orders.filter(o=>!o.store);
+  if(unknown.length){
+    const names=[...new Set(unknown.map(o=>o.wh||"blank Warehouse Name"))];
+    msg+="<br><b>"+unknown.length+"</b> order(s) are from a store that isn't in the store list sheet ("+esc(names.join(", "))+"), so they are left out of every report. Add the store to the sheet to include them.";cls="warn";}
+  const noSla=orders.filter(o=>o.store&&o.sla==null).length;
   if(noSla){msg+="<br><b>"+noSla+"</b> order(s) have no Marketplace Order Date or Ideal Delivery End, so they have no slot and are left out of breach counts.";cls="warn";}
-  const noReach=orders.filter(o=>o.status==="DELIVERED"&&o.sla!=null&&o.tat==null).length;
+  const noReach=orders.filter(o=>o.store&&o.status==="DELIVERED"&&o.sla!=null&&o.tat==null).length;
   if(noReach){msg+="<br><b>"+noReach+"</b> delivered order(s) have no Reached Delivery At, so they are left out of breach counts.";cls="warn";}
-  const noLoc=orders.filter(o=>o.dist==null).length;
+  const noLoc=orders.filter(o=>o.store&&o.dist==null).length;
   if(noLoc){msg+="<br><b>"+noLoc+"</b> order(s) have no delivery location, so they have no distance group.";cls="warn";}
+  if(rd.off) msg+="<br>No road distance link is saved, so order distance is <b>straight-line</b> km.";
+  else if(rd.failed){msg+="<br><b>"+rd.failed+"</b> order(s) have no road distance"+(rd.err?" ("+esc(rd.err)+")":"")+", so straight-line km is used for them. Upload again later to retry.";cls="warn";}
   setStatus("dataStatus",msg,cls);
-  const np=state.models.pin.newPins;
-  setStatus("pinStatus",np.length?"New pincode(s) added to <b>West</b> in the pincode report: <b>"+esc(np.join(", "))+"</b>":"",np.length?"warn":"");
+  const np=state.sections.flatMap(sec=>sec.models.filter(m=>m.newPins&&m.newPins.length).map(m=>"<b>"+esc(sec.store.name)+"</b>: "+esc(m.newPins.join(", "))));
+  setStatus("pinStatus",np.length?"New pincode(s) added to <b>West</b> in the pincode report. "+np.join(" | "):"",np.length?"warn":"");
 }
 async function readFile(file){
   if(!file) return;
   if(!/\.csv$/i.test(file.name)&&file.type!=="text/csv"){setStatus("errStatus","<b>"+esc(file.name)+" isn't a CSV file.</b> Export the Detailed Report as CSV and upload that.","err");return;}
-  setStatus("dataStatus","Reading <b>"+esc(file.name)+"</b>&hellip;");
-  load(await file.text(),file.name,false);
+  setStatus("dataStatus","Reading <b>"+esc(file.name)+"</b> and the store list&hellip;");
+  const text=await file.text();
+  await loadStores();
+  await load(text,file.name);
 }
+let lastFile=null;
+async function reloadStores(){
+  setStatus("storeStatus","Loading the store list from Google Sheets&hellip;");
+  await loadStores();
+  if(lastFile) await load(lastFile.text,lastFile.name,true);  // rebuild the reports already on screen, same Creation Date
+}
+$("sheetUrl").value=sheetUrl();
+$("sheetSave").addEventListener("click",()=>{
+  const v=$("sheetUrl").value.trim();
+  if(v&&!/^https:\/\//i.test(v)){setStatus("storeStatus","<b>That isn't a web link.</b> Paste the full https:// link from Publish to the web.","err");return;}
+  if(v) LS.set("tata1mg:sheetUrl",v); else {try{localStorage.removeItem("tata1mg:sheetUrl");}catch(e){} $("sheetUrl").value=SHEET_URL_DEFAULT;}
+  reloadStores();
+});
+$("sheetReload").addEventListener("click",reloadStores);
+$("roadUrl").value=roadUrl();
+$("roadSave").addEventListener("click",()=>{
+  const v=$("roadUrl").value.trim();
+  if(v&&!/^https:\/\/script\.google\.com\/.+\/exec\/?$/i.test(v)){toast("Paste the Apps Script Web app link: https://script.google.com/macros/s/…/exec");return;}
+  if(v) LS.set("tata1mg:roadUrl",v); else {try{localStorage.removeItem("tata1mg:roadUrl");}catch(e){} $("roadUrl").value=ROAD_URL_DEFAULT;}
+  toast(v?"Road distance link saved":"Road distance link removed");
+  if(lastFile) load(lastFile.text,lastFile.name,true);
+});
+$("dateSel").addEventListener("change",build);
+loadStores();
 const fi=$("fileInput");
 fi.addEventListener("click",e=>{e.target.value="";});
 fi.addEventListener("change",e=>readFile(e.target.files[0]));
